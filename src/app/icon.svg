@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <!-- Warm ivory background disk with subtle border for high tab contrast -->
+  <circle cx="64" cy="64" r="62" fill="#FAF7F2" stroke="#E8E2D5" stroke-width="2"/>
+  
+  <!-- Group for refined sage green monogram -->
+  <g fill="#748366" stroke="#748366">
+    <!-- Calligraphic Oval 'O' with classical thick-thin stroke distribution -->
+    <path
+      d="M64 36 C79 36 90 49 90 68 C90 87 79 100 64 100 C49 100 38 87 38 68 C38 49 49 36 64 36 Z M64 43 C54 43 46 54 46 68 C46 82 54 93 64 93 C74 93 82 82 82 68 C82 54 74 43 64 43 Z"
+      fill="#748366"
+      stroke="none"
+    />
+
+    <!-- Elegant Serif 'T' overlapping with the 'O' -->
+    <!-- Crossbar with downward bracketed terminal serifs -->
+    <path
+      d="M36 28 L92 28 L92 34 L88 32.5 L67.5 32.5 L67.5 76 L73 77.5 L73 81 L55 81 L55 77.5 L60.5 76 L60.5 32.5 L40 32.5 L36 34 Z"
+      fill="#748366"
+      stroke="none"
+    />
+  </g>
+</svg>
