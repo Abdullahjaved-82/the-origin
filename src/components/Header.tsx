@@ -7,11 +7,30 @@ import { NAV_ITEMS } from "@/data/products";
 import { Logo } from "@/components/Logo";
 import { useCart } from "@/context/CartContext";
 
+/* ─────────────────────────────────────────────────
+ * NavLink — editorial animated-underline nav link
+ * ───────────────────────────────────────────────── */
+function NavLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="nav-link-underline text-[11px] lg:text-[12.5px] tracking-[0.24em] font-medium text-text-secondary hover:text-brand-primary transition-colors duration-300 uppercase font-sans pb-0.5"
+    >
+      {label}
+    </Link>
+  );
+}
+
+/* ─────────────────────────────────────────────────
+ * Header — premium sticky navbar with scroll-aware
+ * hide/reveal and refined interactions
+ * ───────────────────────────────────────────────── */
 export function Header() {
   const router = useRouter();
   const { totalCount, isLoaded } = useCart();
 
-  // Scroll state for elevation shadow
+  // Scroll-direction state for hide/reveal
+  const [headerVisible, setHeaderVisible] = useState(true);
   const [isScrolledPastTop, setIsScrolledPastTop] = useState(false);
 
   // Overlay / dropdown states
@@ -20,10 +39,23 @@ export function Header() {
   const [searchQuery, setSearchQuery] = useState("");
   const [accountOpen, setAccountOpen] = useState(false);
 
+  // Cart badge animation key — increments to re-trigger pop
+  const [badgeKey, setBadgeKey] = useState(0);
+  const prevCountRef = useRef(totalCount);
+
   // Refs for performance and focus management
+  const lastScrollYRef = useRef(0);
   const tickingRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
+
+  // Animate cart badge when count changes
+  useEffect(() => {
+    if (isLoaded && totalCount !== prevCountRef.current) {
+      setBadgeKey((k) => k + 1);
+      prevCountRef.current = totalCount;
+    }
+  }, [totalCount, isLoaded]);
 
   // Focus search input when search bar opens
   useEffect(() => {
@@ -72,14 +104,35 @@ export function Header() {
     };
   }, [mobileMenuOpen, searchOpen, accountOpen]);
 
-  // Scroll listener for subtle elevation shadow on scroll
+  // Scroll listener: hide on scroll down, reveal on scroll up.
+  // Never hide when an overlay is active.
   useEffect(() => {
+    const SCROLL_THRESHOLD = 8;
+
     const handleScroll = () => {
       if (tickingRef.current) return;
 
       tickingRef.current = true;
       requestAnimationFrame(() => {
-        setIsScrolledPastTop(window.scrollY > 15);
+        const currentY = window.scrollY;
+        const delta = currentY - lastScrollYRef.current;
+
+        setIsScrolledPastTop(currentY > 15);
+
+        // Skip hide/reveal when any overlay is open
+        const overlayActive = mobileMenuOpen || searchOpen || accountOpen;
+
+        if (!overlayActive) {
+          if (delta > SCROLL_THRESHOLD && currentY > 120) {
+            // Scrolling down past initial area → hide
+            setHeaderVisible(false);
+          } else if (delta < -SCROLL_THRESHOLD || currentY <= 60) {
+            // Scrolling up or near top → reveal
+            setHeaderVisible(true);
+          }
+        }
+
+        lastScrollYRef.current = currentY;
         tickingRef.current = false;
       });
     };
@@ -88,7 +141,7 @@ export function Header() {
     return () => {
       window.removeEventListener("scroll", handleScroll);
     };
-  }, []);
+  }, [mobileMenuOpen, searchOpen, accountOpen]);
 
   // Search submission handler
   const handleSearchSubmit = useCallback(
@@ -108,26 +161,29 @@ export function Header() {
     [searchQuery, router]
   );
 
+  // Determine header slide class
+  const slideClass = headerVisible ? "header-visible" : "header-hidden";
+
   return (
     <>
       {/* 1. Top Announcement Bar: Scrolls away naturally with page flow */}
-      <div className="w-full bg-brand-accent text-canvas text-center py-2 px-3 sm:px-4 z-40 relative">
-        <p className="text-[10px] sm:text-xs tracking-[0.25em] font-medium uppercase text-white/95 truncate">
+      <div className="w-full bg-brand-accent text-canvas text-center py-2.5 px-3 sm:px-4 z-40 relative">
+        <p className="text-[10px] sm:text-[11px] tracking-[0.3em] font-medium uppercase text-white/90 truncate font-sans">
           Your Skin. Your Origin.
         </p>
       </div>
 
-      {/* 2. Main Navigation Bar: 100% opaque solid canvas background, permanent sticky */}
+      {/* 2. Main Navigation Bar: solid canvas background, sticky with scroll-aware hide/reveal */}
       <header
-        className={`w-full sticky top-0 z-50 bg-canvas transition-all duration-300 border-b ${
+        className={`w-full sticky top-0 z-50 bg-canvas/[0.97] backdrop-blur-md border-b will-change-transform ${slideClass} ${
           isScrolledPastTop
-            ? "shadow-[0_4px_24px_rgba(42,45,37,0.06)] border-border-subtle"
-            : "border-border-subtle/60"
+            ? "shadow-[0_1px_16px_rgba(42,45,37,0.07)] border-border-subtle/80"
+            : "border-border-subtle/40"
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
-          <div className="flex items-center justify-between h-20 sm:h-24">
-            {/* Left: Brand Logo (Always perfectly fitted with generous breathing room) */}
+          <div className="flex items-center justify-between h-[68px] sm:h-[76px]">
+            {/* Left: Brand Logo */}
             <div className="flex-shrink-0 flex items-center py-1">
               <div className="sm:hidden">
                 <Logo size="sm" />
@@ -137,24 +193,18 @@ export function Header() {
               </div>
             </div>
 
-            {/* Center: Desktop Navigation */}
+            {/* Center: Desktop Navigation — editorial style with animated underlines */}
             <nav
-              className="hidden md:flex items-center space-x-6 lg:space-x-12"
+              className="hidden md:flex items-center gap-7 lg:gap-11"
               aria-label="Primary Categories"
             >
               {NAV_ITEMS.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="text-xs lg:text-[13px] tracking-[0.2em] font-medium text-text-primary hover:text-brand-accent transition-colors duration-200 uppercase"
-                >
-                  {item.label}
-                </Link>
+                <NavLink key={item.label} href={item.href} label={item.label} />
               ))}
             </nav>
 
             {/* Right: Actions (Search, Account, Cart, Mobile Menu) */}
-            <div className="flex items-center space-x-1 sm:space-x-2 text-brand-primary">
+            <div className="flex items-center gap-0.5 sm:gap-1 text-brand-primary">
               {/* Search Toggle Button */}
               <button
                 type="button"
@@ -162,20 +212,20 @@ export function Header() {
                   setSearchOpen(!searchOpen);
                   if (accountOpen) setAccountOpen(false);
                 }}
-                className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+                className={`icon-btn-hover w-10 h-10 rounded-full flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                   searchOpen
                     ? "bg-brand-primary text-canvas"
-                    : "hover:text-brand-accent hover:bg-canvas-subtle"
+                    : "text-text-secondary hover:text-brand-primary hover:bg-canvas-subtle/70"
                 }`}
                 aria-label={searchOpen ? "Close search bar" : "Open search bar"}
                 aria-expanded={searchOpen}
               >
                 <svg
-                  className="w-5 h-5"
+                  className="w-[18px] h-[18px]"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
-                  strokeWidth="1.6"
+                  strokeWidth="1.5"
                 >
                   <path
                     strokeLinecap="round"
@@ -193,20 +243,20 @@ export function Header() {
                     setAccountOpen(!accountOpen);
                     if (searchOpen) setSearchOpen(false);
                   }}
-                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+                  className={`icon-btn-hover w-10 h-10 rounded-full flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                     accountOpen
                       ? "bg-brand-primary text-canvas"
-                      : "hover:text-brand-accent hover:bg-canvas-subtle"
+                      : "text-text-secondary hover:text-brand-primary hover:bg-canvas-subtle/70"
                   }`}
                   aria-label="User Account"
                   aria-expanded={accountOpen}
                 >
                   <svg
-                    className="w-5 h-5"
+                    className="w-[18px] h-[18px]"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
-                    strokeWidth="1.6"
+                    strokeWidth="1.5"
                   >
                     <path
                       strokeLinecap="round"
@@ -219,7 +269,7 @@ export function Header() {
                 {/* Account Popover Dialog */}
                 {accountOpen && (
                   <div
-                    className="absolute right-0 top-full mt-2 w-72 bg-surface border border-border shadow-xl p-5 space-y-3 z-50 animate-fadeIn"
+                    className="absolute right-0 top-full mt-3 w-72 bg-surface border border-border-subtle/80 shadow-xl p-5 space-y-3 z-50 animate-fadeIn"
                     role="dialog"
                     aria-label="Account details"
                   >
@@ -229,7 +279,7 @@ export function Header() {
                           The Origin Rituals
                         </h4>
                         <p className="text-[11px] text-text-muted font-sans">
-                          Account & Order Tracking
+                          Account &amp; Order Tracking
                         </p>
                       </div>
                       <button
@@ -268,18 +318,18 @@ export function Header() {
                 )}
               </div>
 
-              {/* Shopping Bag Button with Live Item Count */}
+              {/* Shopping Bag Button with Live Item Count + Badge Pop Animation */}
               <Link
                 href="/cart"
-                className="relative w-10 h-10 rounded-full flex items-center justify-center hover:text-brand-accent hover:bg-canvas-subtle transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                className="icon-btn-hover relative w-10 h-10 rounded-full flex items-center justify-center text-text-secondary hover:text-brand-primary hover:bg-canvas-subtle/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                 aria-label={`Shopping bag with ${isLoaded ? totalCount : 0} items`}
               >
                 <svg
-                  className="w-5 h-5"
+                  className="w-[18px] h-[18px]"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
-                  strokeWidth="1.6"
+                  strokeWidth="1.5"
                 >
                   <path
                     strokeLinecap="round"
@@ -287,7 +337,12 @@ export function Header() {
                     d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25c-.67 0-1.19-.578-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.12 1.007z"
                   />
                 </svg>
-                <span className="absolute top-1.5 right-1.5 bg-brand-primary text-canvas text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-sans font-medium">
+                <span
+                  key={badgeKey}
+                  className={`absolute top-1 right-1 bg-brand-accent text-canvas text-[8.5px] w-[17px] h-[17px] rounded-full flex items-center justify-center font-sans font-semibold ${
+                    badgeKey > 0 ? "animate-badge-pop" : ""
+                  }`}
+                >
                   {isLoaded ? totalCount : 0}
                 </span>
               </Link>
@@ -296,16 +351,16 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="md:hidden w-10 h-10 rounded-full flex items-center justify-center hover:text-brand-accent hover:bg-canvas-subtle transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                className="icon-btn-hover md:hidden w-10 h-10 rounded-full flex items-center justify-center text-text-secondary hover:text-brand-primary hover:bg-canvas-subtle/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                 aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
                 aria-expanded={mobileMenuOpen}
               >
                 <svg
-                  className="w-6 h-6"
+                  className="w-[22px] h-[22px]"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="1.6"
                 >
                   {mobileMenuOpen ? (
                     <path
@@ -317,7 +372,7 @@ export function Header() {
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5"
+                      d="M3.75 7.5h16.5M3.75 12h12M3.75 16.5h16.5"
                     />
                   )}
                 </svg>
@@ -326,13 +381,13 @@ export function Header() {
           </div>
         </div>
 
-        {/* 3. Expandable In-Header Search Bar */}
+        {/* 3. Expandable In-Header Search Bar with slide animation */}
         {searchOpen && (
-          <div className="w-full bg-surface-tint border-t border-border px-4 sm:px-6 lg:px-12 py-3 shadow-inner animate-fadeIn">
+          <div className="w-full bg-surface-tint/80 backdrop-blur-sm border-t border-border-subtle/60 px-4 sm:px-6 lg:px-12 py-3.5 animate-search-slide">
             <div className="max-w-7xl mx-auto flex items-center gap-3">
               <form
                 onSubmit={handleSearchSubmit}
-                className="flex-1 flex items-center gap-2 bg-surface border border-border-subtle px-3 py-2"
+                className="flex-1 flex items-center gap-2.5 bg-surface border border-border-subtle px-3.5 py-2.5"
               >
                 <svg
                   className="w-4 h-4 text-brand-accent flex-shrink-0"
@@ -368,7 +423,7 @@ export function Header() {
                 )}
                 <button
                   type="submit"
-                  className="bg-brand-primary text-canvas px-3 py-1 text-[11px] tracking-wider uppercase font-sans font-medium hover:bg-brand-primary-hover transition-colors"
+                  className="bg-brand-primary text-canvas px-3.5 py-1.5 text-[10.5px] tracking-[0.15em] uppercase font-sans font-medium hover:bg-brand-primary-hover transition-colors duration-200"
                 >
                   Search
                 </button>
@@ -377,7 +432,7 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => setSearchOpen(false)}
-                className="text-xs uppercase tracking-wider text-text-muted hover:text-brand-primary px-2 py-1 font-sans transition-colors"
+                className="text-[11px] uppercase tracking-[0.15em] text-text-muted hover:text-brand-primary px-2 py-1 font-sans transition-colors duration-200"
                 aria-label="Close search bar"
               >
                 Close
@@ -397,20 +452,20 @@ export function Header() {
         >
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-brand-primary/45 backdrop-blur-sm transition-opacity duration-300"
+            className="fixed inset-0 bg-brand-primary/40 backdrop-blur-sm animate-drawer-backdrop"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
 
           {/* Drawer Sheet */}
-          <div className="fixed inset-y-0 right-0 w-full max-w-[320px] sm:max-w-sm bg-canvas shadow-2xl flex flex-col justify-between overflow-y-auto border-l border-border transition-transform duration-300 ease-out z-10">
+          <div className="fixed inset-y-0 right-0 w-full max-w-[320px] sm:max-w-sm bg-canvas shadow-2xl flex flex-col justify-between overflow-y-auto border-l border-border-subtle z-10 animate-drawer-slide">
             {/* Top Bar with Brand & Close Button */}
-            <div className="p-5 border-b border-border flex items-center justify-between">
+            <div className="p-5 border-b border-border-subtle flex items-center justify-between">
               <Logo size="sm" showTagline={false} />
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-10 h-10 rounded-full flex items-center justify-center text-brand-primary hover:bg-canvas-subtle transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                className="w-10 h-10 rounded-full flex items-center justify-center text-text-secondary hover:text-brand-primary hover:bg-canvas-subtle transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                 aria-label="Close navigation menu"
               >
                 <svg
@@ -418,7 +473,7 @@ export function Header() {
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="1.6"
                 >
                   <path
                     strokeLinecap="round"
@@ -438,12 +493,12 @@ export function Header() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search collection..."
-                  className="w-full bg-surface border border-border-subtle text-xs text-brand-primary placeholder:text-text-muted px-3.5 py-3 pr-9 focus:outline-none focus:border-brand-accent font-sans"
+                  className="w-full bg-surface border border-border-subtle text-xs text-brand-primary placeholder:text-text-muted px-3.5 py-3 pr-9 focus:outline-none focus:border-brand-accent transition-colors duration-200 font-sans"
                   aria-label="Search within mobile menu"
                 />
                 <button
                   type="submit"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-brand-primary p-1"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-brand-primary p-1 transition-colors"
                   aria-label="Submit search"
                 >
                   <svg
