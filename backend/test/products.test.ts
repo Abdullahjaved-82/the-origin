@@ -352,11 +352,19 @@ test("admin product API", async (t) => {
         const { query } = await import("../src/lib/db.js");
         Object.assign(env, { CLOUDINARY_CLOUD_NAME: "test-cloud", CLOUDINARY_API_KEY: "mock-key", CLOUDINARY_API_SECRET: "mock-secret" });
         const destroyed: string[] = [];
-        let failUpload = false;
+        let failUpload: "reject" | "url" | "database" | null = null;
+        const logs: unknown[][] = [];
+        ctx.mock.method(console, "error", (...args: unknown[]) => logs.push(args));
         let failDestroy = true;
         ctx.mock.method(v2.uploader, "upload", async (file: string, opts: { public_id: string }) => {
           assert.match(file, /^data:image\/webp;base64,/);
-          if (failUpload) throw new Error("mock-secret");
+          if (failUpload === "reject") throw {
+            http_code: 401, message: "Invalid Signature mock-secret", headers: { Authorization: "Bearer mock-token" }, file,
+          };
+          if (failUpload === "url") return { public_id: opts.public_id, secure_url: "https://invalid.example/mock-secret" };
+          if (failUpload === "database") {
+            await query("update origin_store.image_uploads set state='retired' where public_id=$1", [opts.public_id]);
+          }
           return { public_id: opts.public_id, secure_url: "https://res.cloudinary.com/test-cloud/image/upload/v1/" + opts.public_id + ".webp" };
         });
         ctx.mock.method(v2.uploader, "destroy", async (id: string) => {
@@ -372,7 +380,7 @@ test("admin product API", async (t) => {
           });
           const payload = await result.json();
           assert.doesNotMatch(JSON.stringify(payload), /mock-secret|mock-key/);
-          assert.equal(result.status, failUpload ? 502 : 201);
+          assert.equal(result.status, failUpload === "database" ? 503 : failUpload ? 502 : 201);
           return payload.data;
         }
         const a = await upload("jpeg");
@@ -393,8 +401,16 @@ test("admin product API", async (t) => {
         const swapped = await read();
         assert.equal(swapped.imageUrl, b.url);
         assert.deepEqual(swapped.gallery.images.map((i: {id: string}) => i.id), [b.id, a.id]);
-        failUpload = true;
-        await upload("jpeg");
+        for (const failure of ["reject", "url", "database"] as const) {
+          failUpload = failure;
+          await upload("jpeg");
+        }
+        assert.ok(!/mock-secret|mock-key|mock-token|authorization|base64/i.test(JSON.stringify(logs)));
+        assert.deepEqual(logs.map(entry => entry[1]), [
+          { stage: "cloudinary_rejection", httpStatus: 401, reason: "invalid_signature" },
+          { stage: "url_validation", reason: "invalid_secure_url" },
+          { stage: "database", operation: "persist", reason: "write_failed" },
+        ]);
         assert.equal((await write(swapped.gallery.revision, [c.id, admin])).status, 409);
         assert.deepEqual((await read()).gallery, swapped.gallery);
         assert.equal((await write(swapped.gallery.revision, [c.id])).status, 200);

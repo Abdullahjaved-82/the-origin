@@ -35,6 +35,37 @@ async function normalize(file: Buffer, mime: string) {
   }
 }
 
+// SDK errors may include signed parameters, headers or the entire request.
+// Only emit fixed labels and a validated HTTP status.
+function logCloudinaryFailure(error: unknown) {
+  const outer = error as { error?: unknown } | null;
+  const cause = (outer?.error ?? error) as { http_code?: number; message?: string; code?: string } | null;
+  const status = cause?.http_code;
+  const httpStatus = typeof status === "number" && Number.isInteger(status) && status >= 400 && status <= 599
+    ? status : undefined;
+  const message = typeof cause?.message === "string" ? cause.message : "";
+  const reason = /invalid signature/i.test(message) ? "invalid_signature"
+    : /unknown api key|invalid api.key/i.test(message) ? "invalid_key"
+    : /unknown cloud|invalid cloud|cloud name/i.test(message) ? "invalid_cloud"
+    : /timestamp|stale request/i.test(message) ? "timestamp"
+    : /invalid image|unsupported image|image file/i.test(message) ? "invalid_image"
+    : /timeout/i.test(message) || cause?.code === "ETIMEDOUT" ? "timeout"
+    : httpStatus === 401 || httpStatus === 403 ? "authorization"
+    : httpStatus === 420 || httpStatus === 429 ? "rate_limit"
+    : httpStatus ? "provider_error" : "transport_or_sdk";
+  console.error("[images] upload failed", {
+    stage: httpStatus ? "cloudinary_rejection" : "cloudinary_request", httpStatus, reason,
+  });
+}
+
+function databaseFailure(operation: "reserve" | "persist" | "retire", error: unknown) {
+  const code = (error as { code?: unknown } | null)?.code;
+  const reason = code === "42501" ? "permission_denied" : code === "42P01" ? "missing_table"
+    : code === "23514" ? "constraint" : code === "23505" ? "duplicate" : "write_failed";
+  console.error("[images] upload failed", { stage: "database", operation, reason });
+  return new AppError(503, "IMAGES_UNAVAILABLE", "Image storage is unavailable. Please retry.");
+}
+
 export async function uploadImage(file: Buffer, mime: string) {
   const auth = credentials();
   if (!auth) throw new AppError(503, "IMAGES_UNAVAILABLE", "Image uploads are not configured.");
@@ -42,23 +73,40 @@ export async function uploadImage(file: Buffer, mime: string) {
   const id = randomUUID();
   const publicId = "the-origin/products/" + id;
   // Reserve before contacting Cloudinary so even a lost response is recoverable.
-  await query("insert into origin_store.image_uploads(id, cloud_name, public_id) values ($1,$2,$3)",
-    [id, auth.cloud_name, publicId]);
+  try {
+    await query("insert into origin_store.image_uploads(id, cloud_name, public_id) values ($1,$2,$3)",
+      [id, auth.cloud_name, publicId]);
+  } catch (error) {
+    throw databaseFailure("reserve", error);
+  }
+  let stage: "request" | "validation" | "persist" = "request";
   try {
     const result = await cloudinary.uploader.upload("data:image/webp;base64," + bytes.toString("base64"), {
       ...auth, public_id: publicId, overwrite: false, resource_type: "image",
     });
-    const url = result.secure_url;
-    if (result.public_id !== publicId || !isCloudinaryImage(url) ||
-        !url.startsWith("https://res.cloudinary.com/" + auth.cloud_name + "/image/upload/") ||
-        !url.endsWith("/" + publicId + ".webp")) throw new Error();
-    await query("update origin_store.image_uploads set secure_url=$2 where id=$1", [id, url]);
+    stage = "validation";
+    const url = result?.secure_url;
+    const reason = result?.public_id !== publicId ? "public_id_mismatch"
+      : typeof url !== "string" || !isCloudinaryImage(url) ? "invalid_secure_url"
+      : !url.startsWith("https://res.cloudinary.com/" + auth.cloud_name + "/image/upload/") ? "cloud_mismatch"
+      : !url.endsWith("/" + publicId + ".webp") ? "path_or_format_mismatch" : null;
+    if (reason) {
+      console.error("[images] upload failed", { stage: "url_validation", reason });
+      throw new Error();
+    }
+    stage = "persist";
+    const saved = await queryOne(
+      "update origin_store.image_uploads set secure_url=$2 where id=$1 and state='pending' returning id", [id, url]);
+    if (!saved) throw new Error();
     return { id, url };
-  } catch {
+  } catch (error) {
+    if (stage === "request") logCloudinaryFailure(error);
+    const failure = stage === "persist" ? databaseFailure("persist", error)
+      : AppError.upstream("Image upload failed. Please retry.");
     // Leave time for a timed-out request to finish before attempting destruction.
-    await query("update origin_store.image_uploads set state='retired', cleanup_at=now()+interval '10 minutes' where id=$1", [id])
-      .catch(() => undefined);
-    throw AppError.upstream("Image upload failed. Please retry.");
+    await query("update origin_store.image_uploads set state='retired', cleanup_at=now()+interval '10 minutes' where id=$1 and state='pending'", [id])
+      .catch(error => { databaseFailure("retire", error); });
+    throw failure;
   }
 }
 
