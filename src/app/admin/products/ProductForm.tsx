@@ -1,5 +1,6 @@
 "use client";
 
+import { ImageUploader } from "./ImageUploader";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { createProduct, editProduct, type ActionState } from "./actions";
@@ -47,8 +48,10 @@ function Field({
 function ProductFields({
   product,
   categories,
-  fields,
+  fields, locked, onBlocked,
 }: {
+  locked: boolean;
+  onBlocked: (value: boolean) => void;
   product?: AdminProduct;
   categories: CategoryOption[];
   fields?: Record<string, string>;
@@ -139,21 +142,8 @@ function ProductFields({
         />
       </Field>
 
-      <div className="sm:col-span-2">
-        <Field id="imageUrl" title="Cloudinary image URL" error={fields?.imageUrl} hint="Optional. Leave blank to use the local launch image when available.">
-          <input
-            id="imageUrl"
-            name="imageUrl"
-            type="url"
-            maxLength={2048}
-            placeholder="https://res.cloudinary.com/my-cloud/image/upload/product.webp"
-            pattern={String.raw`https://res\.cloudinary\.com/[\w\-]+/image/upload/[^\s?#\\]+`}
-            title="Use a public Cloudinary image delivery URL."
-            defaultValue={product?.imageUrl ?? ""}
-            className={field}
-          />
-        </Field>
-      </div>
+      <ImageUploader key={product?.gallery?.revision ?? "new"} product={product} name={name}
+        locked={locked} onBlocked={onBlocked} />
 
       <div className="sm:col-span-2">
         <Field id="description" title="Description" error={fields?.description}>
@@ -199,14 +189,15 @@ const cancelLink =
   "flex min-h-12 items-center justify-center border border-border px-8 text-xs font-medium tracking-[0.2em] text-text-secondary uppercase transition-colors hover:text-brand-primary";
 
 export function CreateProductForm({ categories }: { categories: CategoryOption[] }) {
+  const [blocked, setBlocked] = useState(false);
   const [state, submit, pending] = useActionState<ActionState | null, FormData>(createProduct, null);
 
   return (
     <form action={submit} className="mt-8 max-w-4xl space-y-8" aria-busy={pending}>
-      <ProductFields categories={categories} fields={state?.fields} />
+      <ProductFields locked={pending} onBlocked={setBlocked} categories={categories} fields={state?.fields} />
       {state?.message && <p role="alert" className="text-sm text-red-800">{state.message}</p>}
       <div className="flex flex-wrap gap-3 border-t border-border-subtle pt-6">
-        <button type="submit" disabled={pending} className={submitButton}>
+        <button type="submit" disabled={pending || blocked} className={submitButton}>
           {pending ? "Creating…" : "Create product"}
         </button>
         <Link href="/admin/products" className={cancelLink}>Cancel</Link>
@@ -226,12 +217,13 @@ export function EditProductForm({
   product: AdminProduct;
   categories: CategoryOption[];
 }) {
+  const [blocked, setBlocked] = useState(false);
   const [state, submit, pending] = useActionState<ActionState | null, FormData>(editProduct, null);
 
   return (
     <form action={submit} className="mt-8 max-w-4xl space-y-8" aria-busy={pending}>
       <input type="hidden" name="id" value={product.id} />
-      <ProductFields product={product} categories={categories} fields={state?.fields} />
+      <ProductFields locked={pending} onBlocked={setBlocked} product={product} categories={categories} fields={state?.fields} />
 
       <Field id="publicationStatus" title="Publication status" error={state?.fields?.publicationStatus}>
         <select id="publicationStatus" name="publicationStatus"
@@ -250,7 +242,7 @@ export function EditProductForm({
       )}
 
       <div className="flex flex-wrap gap-3 border-t border-border-subtle pt-6">
-        <button type="submit" disabled={pending} className={submitButton}>
+        <button type="submit" disabled={pending || blocked} className={submitButton}>
           {pending ? "Saving…" : "Save changes"}
         </button>
         <Link href="/admin/products" className={cancelLink}>Back to products</Link>

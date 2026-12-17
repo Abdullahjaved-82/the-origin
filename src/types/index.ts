@@ -33,6 +33,7 @@ export interface Product {
   maxQuantity: 10;
   image: MediaImage;
   status: ProductStatus;
+  images: MediaImage[];
   isLaunchProduct?: boolean;
   volume?: string;
   description?: string;

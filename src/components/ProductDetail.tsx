@@ -13,6 +13,8 @@ interface ProductDetailProps {
 }
 
 export function ProductDetail({ product, relatedProducts }: ProductDetailProps) {
+  const [selected, setSelected] = useState(0);
+  const active = product.images[selected] ?? product.image;
   const [requested, setQuantity] = useState(1);
   const [addedToCart, setAddedToCart] = useState(false);
   const { addItem, items } = useCart();
@@ -81,7 +83,7 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
               ) : null}
 
               <div className="relative w-full h-full max-w-[420px] max-h-[420px]">
-                <ProductImage product={product}
+                <ProductImage product={{ ...product, image: active }}
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 50vw"
@@ -89,6 +91,18 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
                 />
               </div>
             </div>
+            {product.images.length > 1 && (
+              <div className="mt-4 flex gap-3 overflow-x-auto p-1" role="group" aria-label="Product images">
+                {product.images.map((image, index) => (
+                  <button key={image.src} type="button" aria-pressed={index === selected}
+                    aria-label={`Show image ${index + 1} of ${product.images.length}, ${image.alt}`}
+                    onClick={() => setSelected(index)}
+                    className="relative size-16 shrink-0 rounded-md border border-border-subtle bg-surface-tint transition-colors hover:border-brand-accent aria-pressed:ring-2 aria-pressed:ring-brand-primary sm:size-20">
+                    <ProductImage product={{ ...product, image }} fill sizes="80px" className="object-contain p-1" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Right Column: Product Information & Purchase Controls */}

@@ -19,6 +19,7 @@ export interface AdminProduct {
   price: number;
   category: string;
   imageUrl: string | null;
+  gallery?: { revision: string; images: { id: string; url: string; alt: string }[] };
   isAvailable: boolean;
   createdAt: string;
   /** null means uncounted; it cannot be sold until an opening count is recorded. */

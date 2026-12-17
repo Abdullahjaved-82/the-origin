@@ -6,11 +6,16 @@ import type { Product } from "@/types";
 export function ProductImage({ product, ...props }: Omit<ImageProps, "src" | "alt"> & { product: Product }) {
   const [failedUrl, setFailedUrl] = useState<string>();
   const { src, alt } = product.image;
+  // Next chooses responsive widths. Limit the origin fetch for managed originals.
+  const optimized = src.includes("/the-origin/products/")
+    ? src.replace("/image/upload/", props.sizes === "80px"
+      ? "/image/upload/c_limit,w_200,q_auto,f_auto/" : "/image/upload/c_limit,w_1600,q_auto,f_auto/")
+    : src;
   const fallback = productMedia.get(product.slug)?.src ?? "/icon.svg";
   return (
     <Image
       {...props}
-      src={failedUrl === src ? fallback : src}
+      src={failedUrl === src ? fallback : optimized}
       alt={alt}
       onError={src.startsWith("https://") ? () => setFailedUrl(src) : undefined}
     />

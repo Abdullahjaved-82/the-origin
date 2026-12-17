@@ -4,11 +4,12 @@ import { productMedia } from "@/data/products";
 import type { Product } from "@/types";
 
 const slugPattern = /^[a-z0-9-]{1,200}$/;
+const delivery = /^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/[^\s?#\\]+$/;
 
 function toProduct(row: unknown): Product {
   if (!row || typeof row !== "object") throw new Error("Invalid product");
   const { id, slug, name, description, category, price, originalPrice,
-    imageUrl, isAvailable, availability, maxQuantity } =
+    imageUrl, images, isAvailable, availability, maxQuantity } =
     row as Record<string, unknown>;
   if (
     typeof id !== "string" || !id ||
@@ -22,8 +23,11 @@ function toProduct(row: unknown): Product {
   ) throw new Error("Invalid product fields");
 
   const media = productMedia.get(slug);
-  const remote = imageUrl && /^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/[^\s?#\\]+$/.test(imageUrl)
-    ? imageUrl : null;
+  const remote = imageUrl && delivery.test(imageUrl) ? imageUrl : null;
+  const gallery = Array.isArray(images) ? images.flatMap(image =>
+    typeof image?.url === "string" && delivery.test(image.url) && typeof image.alt === "string"
+      ? [{ src: image.url as string, alt: image.alt as string }] : []
+  ) : [];
   // A legacy or incomplete response must never enable purchases.
   const available = isAvailable && availability === "available" && maxQuantity === 10;
   return {
@@ -36,9 +40,10 @@ function toProduct(row: unknown): Product {
     status: available ? "available" : "unavailable",
     isLaunchProduct: media?.launch,
     volume: media?.volume,
-    image: {
+    images: gallery,
+    image: gallery[0] ?? {
       src: remote ?? media?.src ?? "/icon.svg",
-      alt: media?.alt ?? name,
+      alt: remote ? name : media?.alt ?? name,
     },
   };
 }

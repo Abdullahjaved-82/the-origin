@@ -62,13 +62,19 @@ function fieldsFrom(error: { fields?: Record<string, string> }): ActionState {
 
 function payload(form: FormData) {
   const discount = money(form, "discountPrice");
+  const gallery = text(form, "gallery");
+  let images: unknown;
+  if (gallery) {
+    try { images = JSON.parse(gallery); }
+    catch { return null; }
+  }
   return {
     name: text(form, "name") ?? "",
     slug: text(form, "slug") ?? "",
     description: text(form, "description"),
     price: money(form, "price"),
     category: text(form, "category") ?? "",
-    imageUrl: text(form, "imageUrl"),
+    ...(gallery ? { gallery: images } : {}),
     isAvailable: checkbox(form, "isAvailable"),
     sku: text(form, "sku"),
     discountPrice: discount,
@@ -76,6 +82,14 @@ function payload(form: FormData) {
     ingredients: text(form, "ingredients"),
     usageInstructions: text(form, "usageInstructions"),
   };
+}
+
+function refreshCatalogue() {
+  revalidatePath("/");
+  revalidatePath("/products");
+  revalidatePath("/products/[slug]", "page");
+  revalidatePath("/[category]", "page");
+  revalidatePath("/cart");
 }
 
 /**
@@ -88,6 +102,7 @@ export async function createProduct(
   if (!(form instanceof FormData)) return { message: "The form could not be read." };
 
   const body = payload(form);
+  if (!body) return { message: "Invalid gallery. Reload and try again." };
   if (body.price === null) return { message: "", fields: { price: "A price is required" } };
 
   const result = await mutate<{ data: AdminProduct }>("/api/admin/products", "POST", body);
@@ -98,6 +113,7 @@ export async function createProduct(
 
   revalidatePath("/admin/products");
   revalidatePath("/admin/inventory");
+  refreshCatalogue();
   redirect(`/admin/products/${result.data.data.id}`, RedirectType.push);
 }
 
@@ -110,7 +126,9 @@ export async function editProduct(
   const id = text(form, "id");
   if (!id) return { message: "Missing product id." };
 
-  const body = { ...payload(form), publicationStatus: text(form, "publicationStatus") ?? "draft" };
+  const fields = payload(form);
+  if (!fields) return { message: "Invalid gallery. Reload and try again." };
+  const body = { ...fields, publicationStatus: text(form, "publicationStatus") ?? "draft" };
   if (body.price === null) return { message: "", fields: { price: "A price is required" } };
 
   const result = await mutate<{ data: AdminProduct }>(
@@ -126,6 +144,7 @@ export async function editProduct(
   revalidatePath("/admin/products");
   revalidatePath(`/admin/products/${id}`);
   revalidatePath("/admin/inventory");
+  refreshCatalogue();
   return { message: "Saved." };
 }
 
