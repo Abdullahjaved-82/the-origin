@@ -6,6 +6,7 @@ import {
   supabase,
 } from "../lib/supabase.js";
 import { toStorefrontProduct, type ProductDto } from "../lib/storefront.js";
+import { publicGallery } from "../lib/gallery.js";
 import {
   cacheGet,
   cacheSet,
@@ -105,7 +106,7 @@ productsRouter.get(
       throw AppError.notFound("Product not found.");
     }
 
-    const product = toStorefrontProduct(data);
+    const product = { ...toStorefrontProduct(data), images: await publicGallery(data.id) };
     await cacheSet(cacheKey, product, PRODUCT_CACHE_TTL_SECONDS);
 
     res.setHeader("X-Cache", "MISS");

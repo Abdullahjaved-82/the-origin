@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { initCache, closeCache } from "./lib/cache.js";
 import { closeDatabase, isDatabaseConfigured } from "./lib/db.js";
+import { cleanImages } from "./lib/imageUploads.js";
 
 /**
  * Server bootstrap.
@@ -19,6 +20,11 @@ function start(): void {
   }
 
   const app = createApp();
+  const cleanup = setInterval(() => {
+    if (isDatabaseConfigured()) {
+      void cleanImages().catch(() => console.warn("[images] Cleanup postponed."));
+    }
+  }, 5 * 60_000).unref();
   const server = app.listen(env.PORT, "0.0.0.0", () => {
     console.info(
       `[server] The Origin API listening on 0.0.0.0:${env.PORT} (${env.NODE_ENV}).`
@@ -26,6 +32,7 @@ function start(): void {
   });
 
   const shutdown = (signal: string): void => {
+    clearInterval(cleanup);
     console.info(`[server] ${signal} received — shutting down.`);
 
     server.close(() => {

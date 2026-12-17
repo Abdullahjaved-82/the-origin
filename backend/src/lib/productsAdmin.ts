@@ -1,10 +1,12 @@
 import { env } from "../config/env.js";
+import { saveGallery } from "./gallery.js";
 import {
   hasPgCode,
   isDatabaseConfigured,
   pgErrorCodes,
   query,
   queryOne,
+  withTransaction,
 } from "./db.js";
 import { AppError } from "../middleware/error.js";
 import type {
@@ -263,39 +265,38 @@ export async function listCategories(): Promise<{ slug: string; name: string }[]
 
 export async function createProduct(input: ProductCreateInput): Promise<AdminProduct> {
   const columns = [
-    "name", "slug", "description", "price", "category", "image_url", "is_available",
+    "name", "slug", "description", "price", "category", "is_available",
     "sku", "discount_price", "benefits", "ingredients", "usage_instructions",
     "publication_status",
   ];
   const values: unknown[] = [
     input.name, input.slug, input.description, input.price, input.category,
-    input.imageUrl, input.isAvailable, input.sku, input.discountPrice,
+    input.isAvailable, input.sku, input.discountPrice,
     input.benefits, input.ingredients, input.usageInstructions, input.publicationStatus,
   ];
   const placeholders = values.map((_, index) => `$${index + 1}`);
 
   try {
-    const row = await queryOne<AdminProductRow>(
-      `insert into public.products (${columns.join(",")})
-       values (${placeholders.join(",")})
-       returning ${PRODUCT_COLUMNS}`,
-      values
-    );
-    if (!row) throw new Error("Insert returned no row");
-    return toAdminProduct(row);
+    return await withTransaction(async client => {
+      const { rows: [row] } = await client.query<AdminProductRow>(
+        `insert into public.products (${columns.join(",")})
+         values (${placeholders.join(",")}) returning ${PRODUCT_COLUMNS}`, values);
+      if (!row) throw new Error("Insert returned no row");
+      const saved = input.gallery && await saveGallery(client, row, input.gallery, true);
+      return { ...toAdminProduct(row), ...saved };
+    });
   } catch (error) {
     return translateWriteError(error);
   }
 }
 
 /** Columns an edit may touch, in the order their input keys are mapped. */
-const UPDATE_COLUMNS: Record<keyof ProductEditInput, string> = {
+const UPDATE_COLUMNS: Record<Exclude<keyof ProductEditInput, "gallery">, string> = {
   name: "name",
   slug: "slug",
   description: "description",
   price: "price",
   category: "category",
-  imageUrl: "image_url",
   isAvailable: "is_available",
   sku: "sku",
   discountPrice: "discount_price",
@@ -309,26 +310,28 @@ export async function updateProduct(
   id: string,
   input: ProductEditInput
 ): Promise<AdminProduct> {
-  const fields = presentFields(input);
+  const { gallery, ...rest } = input;
+  const fields = presentFields(rest);
   const entries = Object.entries(fields);
-  if (entries.length === 0) throw AppError.badRequest("No fields to update.");
+  if (!entries.length && !gallery) throw AppError.badRequest("No fields to update.");
 
   const values: unknown[] = [id];
   const assignments = entries.map(([key, value]) => {
-    const column = UPDATE_COLUMNS[key as keyof ProductEditInput];
+    const column = UPDATE_COLUMNS[key as keyof typeof UPDATE_COLUMNS];
     if (!column) throw AppError.badRequest("Unknown field.");
     values.push(value);
     return `${column} = $${values.length}`;
   });
 
   try {
-    const row = await queryOne<AdminProductRow>(
-      `update public.products set ${assignments.join(", ")}
-       where id = $1 returning ${PRODUCT_COLUMNS}`,
-      values
-    );
-    if (!row) throw AppError.notFound("Product not found.");
-    return toAdminProduct(row);
+    return await withTransaction(async client => {
+      const { rows: [row] } = await client.query<AdminProductRow>(assignments.length
+        ? `update public.products set ${assignments.join(", ")} where id = $1 returning ${PRODUCT_COLUMNS}`
+        : `select ${PRODUCT_COLUMNS} from public.products where id=$1 for update`, values);
+      if (!row) throw AppError.notFound("Product not found.");
+      const saved = gallery && await saveGallery(client, row, gallery, false);
+      return { ...toAdminProduct(row), ...saved };
+    });
   } catch (error) {
     return translateWriteError(error);
   }
@@ -450,5 +453,3 @@ export function adminActorId(): string {
   if (!env.ADMIN_USER_ID) throw new AppError(503, "ADMIN_UNAVAILABLE", "Admin access is unavailable.");
   return env.ADMIN_USER_ID;
 }
-
-/** Exposed for future transactional work; currently unused. */

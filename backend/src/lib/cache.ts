@@ -17,7 +17,7 @@ const KEY_PREFIX = "the-origin";
 export const cacheKeys = {
   // Ignore old stock-derived limits while retaining the products:* invalidation pattern.
   productList: (): string => `${KEY_PREFIX}:products:v3:list`,
-  productBySlug: (slug: string): string => `${KEY_PREFIX}:products:v3:slug:${slug}`,
+  productBySlug: (slug: string): string => `${KEY_PREFIX}:products:v4:slug:${slug}`,
 } as const;
 
 let client: Redis | null = null;

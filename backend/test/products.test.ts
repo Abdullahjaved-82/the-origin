@@ -10,7 +10,7 @@ import { test } from "node:test";
  *  1. Always runs: authorization, validation and "database not configured"
  *     behaviour, against loopback fakes for Supabase Auth.
  *  2. Runs only when TEST_DATABASE_URL points at a disposable database that has
- *     been through migrations 001, 003 and 004: real product
+ *     been through migrations 001, 003, 004 and 005: real product
  *     and inventory writes, including that stock cannot bypass the history
  *     function.
  *
@@ -87,7 +87,9 @@ test("admin product API", async (t) => {
       row.can_purchase = limit > 0;
       const list = await (await fetch(api + "/api/products")).json();
       const detail = await (await fetch(api + "/api/products/fixture")).json();
-      assert.deepEqual(list.data, [detail.data]);
+      const { images, ...summary } = detail.data;
+      assert.deepEqual(images, []);
+      assert.deepEqual(list.data, [summary]);
       assert.equal(detail.data.availability, status);
       assert.equal(detail.data.isAvailable, limit > 0);
       assert.equal(detail.data.maxQuantity, 10);
@@ -116,13 +118,14 @@ test("admin product API", async (t) => {
     await assert.rejects(validateCheckoutItems([line]), { statusCode: 409, message: "Insufficient stock." });
   });
 
-  await t.test("create and edit allow only public Cloudinary image delivery URLs or blank", async () => {
-    const { productCreateSchema, productEditSchema } = await import("../src/lib/productInput.js");
+  await t.test("delivery validation and rejection of client-supplied image URLs", async () => {
+    const { productCreateSchema, productEditSchema, isCloudinaryImage } = await import("../src/lib/productInput.js");
     const prefix = "https://res.cloudinary.com/demo/image/upload/";
     const check = (imageUrl: string | null, ok: boolean) => {
       const input = { name: "Test", slug: "test", category: "makeup", price: 10, imageUrl };
-      assert.equal(productCreateSchema.safeParse(input).success, ok, String(imageUrl));
-      assert.equal(productEditSchema.safeParse({ imageUrl }).success, ok, String(imageUrl));
+      assert.equal(productCreateSchema.safeParse(input).success, false);
+      assert.equal(productEditSchema.safeParse({ imageUrl }).success, false);
+      if (imageUrl) assert.equal(isCloudinaryImage(imageUrl), ok);
     };
     for (const value of [null, "", prefix + "v123/face.webp", prefix + "f_auto,q_auto/my%20image.jpg"]) {
       check(value, true);
@@ -139,6 +142,7 @@ test("admin product API", async (t) => {
   await t.test("every admin route requires a verified admin", async () => {
     for (const [method, path] of [
       ["GET", "/api/admin/products"],
+      ["POST", "/api/admin/images"],
       ["POST", "/api/admin/products"],
       ["GET", "/api/admin/categories"],
       ["GET", `/api/admin/products/${admin}`],
@@ -172,7 +176,7 @@ test("admin product API", async (t) => {
         { body: { name: "X", slug: "x", price: 10, category: "fragrance" }, field: "category" },
         { body: { name: "X", slug: "x", price: 10.999, category: "skincare" }, field: "price" },
         { body: { name: "X", slug: "x", price: -1, category: "skincare" }, field: "price" },
-        { body: { name: "X", slug: "x", price: 10, category: "skincare", imageUrl: "http://x" }, field: "imageUrl" },
+        { body: { name: "X", slug: "x", price: 10, category: "skincare", imageUrl: "http://x" }, field: "(root)" },
         { body: { name: "X", slug: "x", price: 10, category: "skincare", stock: 5 }, field: "(root)" },
         { body: { name: "X", slug: "x", price: 10, category: "skincare", publicationStatus: "live" }, field: "publicationStatus" },
       ];
@@ -214,11 +218,30 @@ test("admin product API", async (t) => {
   });
 
   // ── Layer 2: real database, when one is supplied ──
+  await t.test("upload validation rejects unsupported, disguised, broken and oversized files", async () => {
+    const { default: sharp } = await import("sharp");
+    Object.assign(env, { CLOUDINARY_CLOUD_NAME: "test-cloud", CLOUDINARY_API_KEY: "mock-key", CLOUDINARY_API_SECRET: "mock-secret" });
+    env.DATABASE_URL = "postgresql://invalid@127.0.0.1:1/none";
+    try {
+      const png = await sharp({ create: { width: 2, height: 2, channels: 3, background: "white" } }).png().toBuffer();
+      for (const [type, bytes, expected] of [
+        ["image/svg+xml", png, 415], ["image/jpeg", png, 400],
+        ["image/png", png.subarray(0, 24), 400], ["image/webp", Buffer.alloc(0), 400],
+        ["image/png", Buffer.alloc(4194305), 413],
+      ] as const) {
+        const res = await call("/api/admin/images", {
+          method: "POST", headers: { "content-type": type }, body: new Uint8Array(bytes),
+        });
+        assert.equal(res.status, expected);
+      }
+    } finally { env.DATABASE_URL = undefined; }
+  });
+
   const testDatabaseUrl = process.env.TEST_DATABASE_URL;
   await t.test(
     "product and inventory lifecycle against Postgres",
     { skip: testDatabaseUrl ? false : "TEST_DATABASE_URL not set" },
-    async () => {
+    async (lifecycle) => {
       env.DATABASE_URL = testDatabaseUrl;
       const { closeDatabase, queryOne } = await import("../src/lib/db.js");
       t.after(closeDatabase);
@@ -320,6 +343,79 @@ test("admin product API", async (t) => {
       assert.deepEqual(await validateCheckoutItems([pair, pair]), [{ slug, quantity: 4, unitPrice: 28 }]);
       await assert.rejects(validateCheckoutItems([pair, pair, pair]), {
         statusCode: 409, message: "Insufficient stock.",
+      });
+
+      await lifecycle.test("staged upload, atomic adoption, reorder, conflict, replacement and cleanup retry", async (ctx) => {
+        const { v2 } = await import("cloudinary");
+        const { default: sharp } = await import("sharp");
+        const { cleanImages } = await import("../src/lib/imageUploads.js");
+        const { query } = await import("../src/lib/db.js");
+        Object.assign(env, { CLOUDINARY_CLOUD_NAME: "test-cloud", CLOUDINARY_API_KEY: "mock-key", CLOUDINARY_API_SECRET: "mock-secret" });
+        const destroyed: string[] = [];
+        let failUpload = false;
+        let failDestroy = true;
+        ctx.mock.method(v2.uploader, "upload", async (file: string, opts: { public_id: string }) => {
+          assert.match(file, /^data:image\/webp;base64,/);
+          if (failUpload) throw new Error("mock-secret");
+          return { public_id: opts.public_id, secure_url: "https://res.cloudinary.com/test-cloud/image/upload/v1/" + opts.public_id + ".webp" };
+        });
+        ctx.mock.method(v2.uploader, "destroy", async (id: string) => {
+          if (failDestroy) throw new Error("transient");
+          destroyed.push(id);
+          return { result: "ok" };
+        });
+        async function upload(format: "jpeg" | "png" | "webp") {
+          const bytes = await sharp({ create: { width: 6, height: 8, channels: 3, background: "green" } })
+            .toFormat(format).toBuffer();
+          const result = await call("/api/admin/images", {
+            method: "POST", headers: { "content-type": "image/" + format }, body: new Uint8Array(bytes),
+          });
+          const payload = await result.json();
+          assert.doesNotMatch(JSON.stringify(payload), /mock-secret|mock-key/);
+          assert.equal(result.status, failUpload ? 502 : 201);
+          return payload.data;
+        }
+        const a = await upload("jpeg");
+        const b = await upload("png");
+        const c = await upload("webp");
+        const orphan = await upload("webp");
+        const path = "/api/admin/products/" + product.id;
+        const read = async () => (await (await call(path)).json()).data;
+        const write = (revision: string, ids: string[]) => call(path, { method: "PATCH",
+          body: JSON.stringify({ gallery: { revision, images: ids.map(id => ({ id, alt: "View " + id })) } }) });
+        const before = await read();
+        assert.equal((await write(before.gallery.revision, [a.id, a.id])).status, 400);
+        assert.equal((await write(before.gallery.revision, [a.id, b.id])).status, 200);
+        assert.equal((await read()).imageUrl, a.url);
+        assert.equal((await write(before.gallery.revision, [])).status, 409);
+        const first = await read();
+        assert.equal((await write(first.gallery.revision, [b.id, a.id])).status, 200);
+        const swapped = await read();
+        assert.equal(swapped.imageUrl, b.url);
+        assert.deepEqual(swapped.gallery.images.map((i: {id: string}) => i.id), [b.id, a.id]);
+        failUpload = true;
+        await upload("jpeg");
+        assert.equal((await write(swapped.gallery.revision, [c.id, admin])).status, 409);
+        assert.deepEqual((await read()).gallery, swapped.gallery);
+        assert.equal((await write(swapped.gallery.revision, [c.id])).status, 200);
+        const detail = await (await fetch(api + "/api/products/" + slug)).json();
+        assert.deepEqual(detail.data.images, [{ url: c.url, alt: "View " + c.id }]);
+        const replacement = await read();
+        assert.equal(replacement.imageUrl, c.url);
+        const expire = () => query("update origin_store.image_uploads set cleanup_at=now() where cloud_name='test-cloud' and state <> 'attached'");
+        await expire();
+        await cleanImages();
+        assert.equal(destroyed.length, 0);
+        failDestroy = false;
+        await expire();
+        await cleanImages();
+        for (const asset of [a,b,orphan]) assert.ok(destroyed.includes("the-origin/products/" + asset.id));
+        assert.ok(!destroyed.includes("the-origin/products/" + c.id));
+        assert.equal((await write(replacement.gallery.revision, [])).status, 200);
+        assert.equal((await read()).imageUrl, null);
+        await expire();
+        await cleanImages();
+        assert.ok(destroyed.includes("the-origin/products/" + c.id));
       });
 
       const history = await (

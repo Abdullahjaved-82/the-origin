@@ -69,16 +69,14 @@ export function isCloudinaryImage(value: string): boolean {
   }
 }
 
-const imageUrl = z
-  .string()
-  .trim()
-  .max(2048)
-  .transform((value) => (value === "" ? null : value))
-  .nullable()
-  .refine(
-    (value) => value === null || isCloudinaryImage(value),
-    "Use a Cloudinary URL like https://res.cloudinary.com/my-cloud/image/upload/product.webp"
-  );
+const gallery = z.strictObject({
+  revision: z.string().max(64),
+  images: z.array(z.strictObject({
+    id: z.uuid().toLowerCase(),
+    alt: z.string().trim().max(200),
+  })).max(8).refine(items => new Set(items.map(i => i.id)).size === items.length),
+});
+export type GalleryInput = z.infer<typeof gallery>;
 
 const benefits = z
   .array(z.string().trim().min(1).max(200))
@@ -97,7 +95,7 @@ const productFields = z
     description: optionalText(5000, "Description"),
     price: money,
     category: z.enum(CATEGORY_SLUGS),
-    imageUrl,
+    gallery: gallery.optional(),
     isAvailable: z.boolean(),
     sku: optionalSku,
     discountPrice: money.nullable(),
@@ -114,7 +112,6 @@ const productFields = z
  */
 export const productCreateSchema = productFields.extend({
   description: optionalText(5000, "Description").default(null),
-  imageUrl: imageUrl.default(null),
   isAvailable: z.boolean().default(false),
   sku: optionalSku.default(null),
   discountPrice: money.nullable().default(null),

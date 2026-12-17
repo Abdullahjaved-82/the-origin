@@ -332,3 +332,6 @@ rollback;
 
 -- Re-running 003 must be idempotent.
 \ir ../003_backend_access.sql
+
+-- 005 intentionally expands the original image permissions after the 003 assertions.
+\ir ../005_product_images.sql

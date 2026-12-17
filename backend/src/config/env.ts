@@ -43,6 +43,9 @@ const envSchema = z.object({
     .refine((value) => /^postgres(ql)?:\/\//.test(value), "Must be a PostgreSQL URL")
     .optional(),
   SUPABASE_DB_CA_CERT: z.string().trim().optional(),
+  CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
+  CLOUDINARY_API_KEY: z.string().trim().optional(),
+  CLOUDINARY_API_SECRET: z.string().trim().optional(),
 
   /** Optional in development; required in production (enforced below). */
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),

@@ -1,4 +1,6 @@
-import { Router, type Request, type Response } from "express";
+import { Router, raw, type Request, type Response } from "express";
+import { formats, MAX_BYTES, uploadImage } from "../lib/imageUploads.js";
+import { adminGallery } from "../lib/gallery.js";
 import { z } from "zod";
 import { requireAdmin } from "../middleware/admin.js";
 import { AppError, asyncHandler } from "../middleware/error.js";
@@ -38,6 +40,22 @@ import {
 export const adminRouter: Router = Router();
 
 adminRouter.use(requireAdmin);
+
+const readImage = raw({ type: () => true, limit: MAX_BYTES, inflate: false });
+adminRouter.post("/images", (req, res, next) => {
+  if (!formats.has(req.get("content-type") ?? "")) {
+    return next(new AppError(415, "IMAGE_TYPE", "Choose a JPEG, PNG or WebP image."));
+  }
+  readImage(req, res, (error?: { status?: number }) => {
+    if (error?.status === 413) return next(new AppError(413, "IMAGE_SIZE", "Images must be 4 MiB or smaller."));
+    if (error || !Buffer.isBuffer(req.body) || !req.body.length) return next(AppError.badRequest("Invalid image."));
+    next();
+  });
+}, asyncHandler(async (req, res) => {
+  assertDatabaseConfigured();
+  const image = await uploadImage(req.body, req.get("content-type")!);
+  res.status(201).json({ data: image });
+}));
 
 /** Only the verified email is exposed to the caller; the id stays server-side. */
 adminRouter.get("/me", (_req, res) => {
@@ -143,7 +161,8 @@ adminRouter.get(
   "/products/:id",
   asyncHandler(async (req: Request, res: Response) => {
     assertDatabaseConfigured();
-    res.json({ data: await getProductById(parseId(req)) });
+    const product = await getProductById(parseId(req));
+    res.json({ data: { ...product, gallery: await adminGallery(product.id, product.imageUrl) } });
   })
 );
 
