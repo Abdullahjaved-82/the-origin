@@ -3,6 +3,7 @@
 import React, {
   createContext,
   useContext,
+  useEffect,
   useSyncExternalStore,
   useMemo,
   useCallback,
@@ -69,7 +70,9 @@ export function CartProvider({ children, products }: { children: React.ReactNode
         // Older bags stored slugs. Merge both formats under the API ID.
         const product = products.find((p) => p.id === item.productId || p.slug === item.productId);
         if (product?.status !== "available") continue;
-        quantities.set(product.id, (quantities.get(product.id) ?? 0) + item.quantity);
+        quantities.set(product.id, Math.min(
+          product.maxQuantity, (quantities.get(product.id) ?? 0) + item.quantity
+        ));
       }
       return Array.from(quantities, ([productId, quantity]) => ({ productId, quantity }));
     } catch {
@@ -77,18 +80,22 @@ export function CartProvider({ children, products }: { children: React.ReactNode
     }
   }, [rawCartString, products]);
 
-  // Add item: enforces product existence and availability
+  // Persist only canonical IDs and valid quantities. Never restore a stale price
+  // or let a removed quantity reappear after restocking. Skip stale tab snapshots.
+  useEffect(() => {
+    if (isLoaded && rawCartString !== JSON.stringify(items) && rawCartString === getSnapshot()) {
+      writeStorage(items);
+    }
+  }, [isLoaded, rawCartString, items]);
+
   const addItem = useCallback(
     (productId: string, quantity: number = 1): boolean => {
-      const safeQty = Math.max(1, Math.floor(quantity));
-      if (isNaN(safeQty) || safeQty < 1) return false;
-
+      if (!Number.isSafeInteger(quantity) || quantity < 1) return false;
       const product = products.find(
         (p) => p.id === productId || p.slug === productId
       );
 
-      // Block coming-soon or unavailable products
-      if (!product || product.status !== "available" || product.isComingSoon) {
+      if (!product || product.status !== "available") {
         return false;
       }
 
@@ -97,13 +104,15 @@ export function CartProvider({ children, products }: { children: React.ReactNode
         (item) => item.productId === product.id
       );
 
+      const nextQuantity = (currentItems[existingIndex]?.quantity ?? 0) + quantity;
+      if (nextQuantity > product.maxQuantity) return false;
       if (existingIndex > -1) {
         currentItems[existingIndex] = {
           ...currentItems[existingIndex],
-          quantity: currentItems[existingIndex].quantity + safeQty,
+          quantity: nextQuantity,
         };
       } else {
-        currentItems.push({ productId: product.id, quantity: safeQty });
+        currentItems.push({ productId: product.id, quantity });
       }
 
       writeStorage(currentItems);
@@ -115,16 +124,17 @@ export function CartProvider({ children, products }: { children: React.ReactNode
   // Update quantity (strictly enforcing quantity >= 1; removal is handled by removeItem)
   const updateQuantity = useCallback(
     (productId: string, quantity: number) => {
-      const safeQty = Math.max(1, Math.floor(quantity));
+      const product = products.find((p) => p.id === productId);
+      if (!product || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > product.maxQuantity) return;
       const next = items.map((item) => {
         if (item.productId === productId) {
-          return { ...item, quantity: safeQty };
+          return { ...item, quantity };
         }
         return item;
       });
       writeStorage(next);
     },
-    [items]
+    [items, products]
   );
 
   // Remove item
@@ -145,35 +155,35 @@ export function CartProvider({ children, products }: { children: React.ReactNode
   const { cartDetails, totalCount, subtotal, formattedSubtotal } = useMemo(() => {
     const details: CartDetailItem[] = [];
     let count = 0;
-    let sum = 0;
+    let subtotalPaisa = 0;
 
     for (const item of items) {
       const product = products.find((p) => p.id === item.productId);
-      if (!product || product.status !== "available" || product.isComingSoon) {
+      if (!product || product.status !== "available") {
         continue;
       }
 
       const unitPrice = product.unitPrice;
-      const lineTotal = unitPrice * item.quantity;
+      const linePaisa = Math.round(unitPrice * 100) * item.quantity;
 
       count += item.quantity;
-      sum += lineTotal;
+      subtotalPaisa += linePaisa;
 
       details.push({
         product,
         quantity: item.quantity,
         unitPrice,
-        lineTotal,
+        lineTotal: linePaisa / 100,
       });
     }
 
-    const formatted = sum > 0 ? `Rs. ${sum.toLocaleString()}` : "Rs. 0";
+    const sum = subtotalPaisa / 100;
 
     return {
       cartDetails: details,
       totalCount: count,
       subtotal: sum,
-      formattedSubtotal: formatted,
+      formattedSubtotal: `Rs. ${sum.toLocaleString("en-PK")}`,
     };
   }, [items, products]);
 

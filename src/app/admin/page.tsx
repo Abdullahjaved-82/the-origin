@@ -3,8 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Logo } from "@/components/Logo";
 import { logout } from "./actions";
+import { AdminSidebar } from "./AdminShell";
 import { RenewSession } from "./RenewSession";
 import { readAdmin } from "./session";
 
@@ -13,35 +13,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-function Sidebar() {
-  return (
-    <aside className="flex flex-wrap items-center justify-between gap-5 bg-brand-primary px-6 py-5 text-canvas md:flex-col md:items-stretch md:justify-start md:py-10">
-      <Logo href="" orientation="horizontal" showTagline={false} size="lg" variant="light" />
-      <nav aria-label="Admin" className="order-last flex w-full gap-2 border-t border-canvas/20 pt-5 text-sm md:order-none md:mt-7 md:flex-col md:pt-8">
-        <Link href="/admin" aria-current="page" className="flex items-center gap-3 bg-brand-accent/40 px-4 py-3">
-          <svg width="17" height="17" fill="none" stroke="currentColor" aria-hidden="true">
-            <path d="M1 1h6v6H1zM10 1h6v6h-6zM1 10h6v6H1zM10 10h6v6h-6z" />
-          </svg>
-          Dashboard
-        </Link>
-        <Link href="/" prefetch={false} className="flex items-center gap-3 px-4 py-3 text-canvas/80 hover:text-canvas">
-          <svg width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-            <path d="M3 14 14 3M4 3h10v10" />
-          </svg>
-          Storefront
-        </Link>
-      </nav>
-      <form action={logout} className="md:mt-auto md:border-t md:border-canvas/20 md:pt-5">
-        <button type="submit" className="flex cursor-pointer items-center gap-3 py-3 text-sm hover:underline md:px-4">
-          <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-            <path d="M8 2H2v14h6M7 9h10m-4-4 4 4-4 4" />
-          </svg>
-          Log out
-        </button>
-      </form>
-    </aside>
-  );
-}
+const shortcuts = [
+  {
+    href: "/admin/products",
+    title: "Products",
+    body: "Create and edit catalogue entries, control publication, and open any product for stock.",
+  },
+  {
+    href: "/admin/inventory",
+    title: "Inventory",
+    body: "Record opening counts and adjustments. Every change is kept in an append-only history.",
+  },
+];
 
 async function Dashboard() {
   const admin = await readAdmin();
@@ -59,7 +42,7 @@ async function Dashboard() {
 
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr] bg-canvas text-brand-primary md:grid-cols-[16rem_1fr] md:grid-rows-1">
-      <Sidebar />
+      <AdminSidebar current="dashboard" />
       <main className="min-w-0 px-6 py-10 sm:p-12 lg:p-20">
         <div className="mx-auto max-w-5xl">
           <p className="text-[11px] font-medium tracking-[0.24em] text-text-secondary uppercase">Administration</p>
@@ -78,6 +61,25 @@ async function Dashboard() {
               <Image src="/images/hero/hero-skincare-collection.webp" alt="" fill
                 sizes="(min-width: 1024px) 30vw, 100vw" className="object-cover" />
             </div>
+          </section>
+
+          <section className="mt-6 grid gap-4 sm:grid-cols-2">
+            {shortcuts.map((shortcut) => (
+              <Link
+                key={shortcut.href}
+                href={shortcut.href}
+                className="group border border-border-subtle bg-surface p-6 transition-colors hover:border-brand-accent"
+              >
+                <h2 className="font-serif text-2xl group-hover:text-brand-primary">{shortcut.title}</h2>
+                <p className="mt-2 text-sm text-text-secondary">{shortcut.body}</p>
+                <span className="mt-5 inline-flex items-center gap-2 text-[10px] font-medium tracking-[0.16em] uppercase">
+                  Open
+                  <svg width="16" height="12" viewBox="0 0 20 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                    <path d="M1 8h17m-6-6 6 6-6 6" />
+                  </svg>
+                </span>
+              </Link>
+            ))}
           </section>
         </div>
       </main>

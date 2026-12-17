@@ -30,7 +30,7 @@ export function ProductListing({
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc" | "name-asc">(
     "featured"
   );
-  const [statusFilter, setStatusFilter] = useState<"all" | "available" | "coming-soon">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "available" | "unavailable">("all");
   const [currentPage, setCurrentPage] = useState(1);
 
   // Filter & Sort Logic
@@ -44,7 +44,7 @@ export function ProductListing({
 
     // Status filter
     if (statusFilter !== "all") {
-      result = result.filter((p) => p.status === statusFilter);
+      result = result.filter((p) => (p.status === "available") === (statusFilter === "available"));
     }
 
     // Search query
@@ -203,21 +203,21 @@ export function ProductListing({
                       : "text-text-secondary hover:text-brand-primary"
                   }`}
                 >
-                  Launch
+                  In stock
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    setStatusFilter("coming-soon");
+                    setStatusFilter("unavailable");
                     setCurrentPage(1);
                   }}
                   className={`flex-1 sm:flex-initial px-3 py-2 uppercase tracking-wider text-[10px] sm:text-[11px] transition-colors text-center ${
-                    statusFilter === "coming-soon"
+                    statusFilter === "unavailable"
                       ? "bg-brand-accent text-canvas font-medium"
                       : "text-text-secondary hover:text-brand-primary"
                   }`}
                 >
-                  Coming Soon
+                  Unavailable
                 </button>
               </div>
 

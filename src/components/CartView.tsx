@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { ProductImage, ProductPrice } from "@/components/ProductOffer";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 
@@ -116,7 +116,7 @@ export function CartView() {
           {/* Left Column: Cart Items List */}
           <div className="lg:col-span-7 xl:col-span-8 space-y-6">
             <div className="divide-y divide-border-subtle/80 border-t border-b border-border-subtle/80">
-              {cartDetails.map(({ product, quantity, unitPrice, lineTotal }) => (
+              {cartDetails.map(({ product, quantity, lineTotal }) => (
                 <div
                   key={product.id}
                   className="py-5 sm:py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6"
@@ -129,9 +129,7 @@ export function CartView() {
                       className="relative w-16 h-16 sm:w-24 sm:h-24 bg-[#F2EDE4]/60 border border-border-subtle flex-shrink-0 flex items-center justify-center p-2 group overflow-hidden"
                       aria-label={`View ${product.name}`}
                     >
-                      <Image
-                        src={product.image.src}
-                        alt={product.image.alt}
+                      <ProductImage product={product}
                         fill
                         sizes="96px"
                         className="object-contain object-center transition-transform duration-300 group-hover:scale-105"
@@ -157,8 +155,11 @@ export function CartView() {
                         </p>
                       )}
                       <p className="text-xs text-text-secondary font-sans font-medium">
-                        Unit: Rs. {unitPrice.toLocaleString()}
+                        Unit: <ProductPrice product={product} />
                       </p>
+                      {quantity >= product.maxQuantity && (
+                        <p className="text-xs text-text-secondary">Limit of 10 per order</p>
+                      )}
                     </div>
                   </div>
 
@@ -181,7 +182,8 @@ export function CartView() {
                       <button
                         type="button"
                         onClick={() => updateQuantity(product.id, quantity + 1)}
-                        className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center text-brand-primary hover:bg-canvas-subtle transition-colors text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                        disabled={quantity >= product.maxQuantity}
+                        className="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center text-brand-primary hover:bg-canvas-subtle transition-colors text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent disabled:opacity-30 disabled:cursor-not-allowed"
                         aria-label={`Increase quantity of ${product.name}`}
                       >
                         +
@@ -191,7 +193,7 @@ export function CartView() {
                     {/* Line Total */}
                     <div className="text-right min-w-[80px] sm:min-w-[90px]">
                       <span className="font-serif text-base sm:text-lg text-brand-primary font-normal block">
-                        Rs. {lineTotal.toLocaleString()}
+                        Rs. {lineTotal.toLocaleString("en-PK")}
                       </span>
                     </div>
 

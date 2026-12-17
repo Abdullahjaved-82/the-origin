@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { ProductImage, ProductPrice, purchaseMessage } from "@/components/ProductOffer";
 import Link from "next/link";
 import { Product } from "@/types";
 import { ProductCard } from "@/components/ProductCard";
@@ -13,14 +13,18 @@ interface ProductDetailProps {
 }
 
 export function ProductDetail({ product, relatedProducts }: ProductDetailProps) {
-  const [quantity, setQuantity] = useState(1);
+  const [requested, setQuantity] = useState(1);
   const [addedToCart, setAddedToCart] = useState(false);
-  const { addItem } = useCart();
+  const { addItem, items } = useCart();
 
-  const isComingSoon = product.status === "coming-soon" || product.isComingSoon;
+  const inBag = items.find((item) => item.productId === product.id)?.quantity ?? 0;
+  const remaining = Math.max(0, product.maxQuantity - inBag);
+  const message = purchaseMessage(product, remaining);
+
+  const quantity = Math.min(requested, remaining);
 
   const handleAddToCart = () => {
-    if (isComingSoon) return;
+    if (message) return;
     const added = addItem(product.id, quantity);
     if (added) {
       setAddedToCart(true);
@@ -74,16 +78,10 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
                 <span className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 bg-brand-primary text-canvas text-[9px] sm:text-[10px] tracking-[0.24em] uppercase font-sans font-medium px-2.5 sm:px-3 py-1 sm:py-1.5 shadow-sm">
                   Launch Essential
                 </span>
-              ) : isComingSoon ? (
-                <span className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 bg-canvas/95 text-text-muted text-[9px] sm:text-[10px] tracking-[0.24em] uppercase font-sans font-medium px-2.5 sm:px-3 py-1 sm:py-1.5 border border-border-subtle shadow-sm">
-                  Coming Soon
-                </span>
               ) : null}
 
               <div className="relative w-full h-full max-w-[420px] max-h-[420px]">
-                <Image
-                  src={product.image.src}
-                  alt={product.image.alt}
+                <ProductImage product={product}
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 50vw"
@@ -117,7 +115,7 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
 
               {/* Price */}
               <div className="text-xl sm:text-2xl font-serif text-brand-primary font-normal">
-                {product.price}
+                <ProductPrice product={product} />
               </div>
             </div>
 
@@ -132,19 +130,17 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
             <div className="flex items-center space-x-2 text-xs font-sans">
               <span
                 className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                  isComingSoon ? "bg-amber-600/70" : "bg-[#748366]"
+                  message ? "bg-amber-600/70" : "bg-[#748366]"
                 }`}
               />
               <span className="text-text-secondary tracking-wide">
-                {isComingSoon
-                  ? "Preview item in development • Unavailable for purchase"
-                  : "Confirmed Launch Essential • In Stock"}
+                {message ?? "In stock"}
               </span>
             </div>
 
             {/* Purchase Action Box */}
             <div className="pt-4 border-t border-border-subtle/80 space-y-4">
-              {!isComingSoon ? (
+              {!message ? (
                 <>
                   {/* Quantity Selector */}
                   <div className="flex items-center space-x-4">
@@ -154,7 +150,7 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
                     <div className="inline-flex items-center border border-border bg-surface">
                       <button
                         type="button"
-                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        onClick={() => setQuantity(quantity - 1)}
                         disabled={quantity <= 1}
                         className="w-10 h-10 flex items-center justify-center text-brand-primary hover:bg-canvas-subtle transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent text-sm"
                         aria-label="Decrease quantity"
@@ -166,8 +162,9 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
                       </span>
                       <button
                         type="button"
-                        onClick={() => setQuantity((q) => q + 1)}
-                        className="w-10 h-10 flex items-center justify-center text-brand-primary hover:bg-canvas-subtle transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent text-sm"
+                        onClick={() => setQuantity(quantity + 1)}
+                        disabled={quantity >= remaining}
+                        className="w-10 h-10 flex items-center justify-center text-brand-primary hover:bg-canvas-subtle transition-colors disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent text-sm"
                         aria-label="Increase quantity"
                       >
                         +
@@ -205,17 +202,17 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
                   )}
                 </>
               ) : (
-                /* Coming Soon Unavailable State */
+                /* Unavailable or already at the purchase limit */
                 <div className="space-y-3">
                   <button
                     type="button"
                     disabled
                     className="w-full min-h-[48px] py-4 px-6 text-xs tracking-[0.22em] uppercase font-sans font-medium bg-canvas-subtle text-text-muted border border-border-subtle cursor-not-allowed select-none opacity-80"
                   >
-                    Coming Soon — Unavailable for Purchase
+                    {message}
                   </button>
                   <p className="text-[11px] text-text-muted text-center font-sans">
-                    This essential is being prepared for upcoming release.
+                    {inBag > 0 ? <Link href="/cart" className="underline">View your bag</Link> : "Please check back later."}
                   </p>
                 </div>
               )}

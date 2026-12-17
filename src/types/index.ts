@@ -12,7 +12,7 @@ export interface MediaImage {
 
 export type CategorySlug = "skincare" | "haircare" | "makeup" | "accessories";
 
-export type ProductStatus = "available" | "coming-soon";
+export type ProductStatus = "available" | "unavailable";
 
 export interface Category {
   id: string;
@@ -28,14 +28,14 @@ export interface Product {
   name: string;
   slug: string;
   category: CategorySlug;
-  price: string;
   unitPrice: number;
+  originalPrice: number | null;
+  maxQuantity: 10;
   image: MediaImage;
   status: ProductStatus;
   isLaunchProduct?: boolean;
   volume?: string;
   description?: string;
-  isComingSoon?: boolean; // Kept for homepage compatibility
 }
 
 export interface ProductQueryOptions {

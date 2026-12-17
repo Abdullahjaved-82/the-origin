@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { ProductImage, ProductPrice, purchaseMessage } from "@/components/ProductOffer";
 import Link from "next/link";
 import { Product } from "@/types";
 import { useCart } from "@/context/CartContext";
@@ -14,13 +14,15 @@ export interface ProductCardProps {
 
 export function ProductCard({ product, layout = "split" }: ProductCardProps) {
   const productHref = `/products/${product.slug}`;
-  const { addItem } = useCart();
+  const { addItem, items } = useCart();
   const [justAdded, setJustAdded] = useState(false);
 
-  const isComingSoon = product.status === "coming-soon" || product.isComingSoon;
+  const inBag = items.find((item) => item.productId === product.id)?.quantity ?? 0;
+  const remaining = Math.max(0, product.maxQuantity - inBag);
+  const message = purchaseMessage(product, remaining);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
-    if (isComingSoon) return;
+    if (message) return;
     e.preventDefault();
     e.stopPropagation();
 
@@ -30,6 +32,20 @@ export function ProductCard({ product, layout = "split" }: ProductCardProps) {
       setTimeout(() => setJustAdded(false), 1500);
     }
   };
+
+  const quickAdd = (
+    <button
+      type="button"
+      onClick={handleQuickAdd}
+      disabled={!!message}
+      aria-label={message ? `${product.name} — ${message}` : `Add ${product.name} to cart`}
+      className={message
+        ? "text-xs font-medium text-text-secondary text-right cursor-not-allowed"
+        : "size-9 shrink-0 rounded-full border border-border text-lg text-brand-primary hover:bg-brand-primary hover:text-canvas transition-colors"}
+    >
+      {message ?? (justAdded ? "✓" : "+")}
+    </button>
+  );
 
   // 1. Grid layout for category and catalogue pages
   if (layout === "grid") {
@@ -46,16 +62,10 @@ export function ProductCard({ product, layout = "split" }: ProductCardProps) {
             <span className="absolute top-3 left-3 z-10 bg-brand-primary text-canvas text-[9px] tracking-[0.22em] uppercase font-sans font-medium px-2.5 py-1">
               Launch Essential
             </span>
-          ) : isComingSoon ? (
-            <span className="absolute top-3 left-3 z-10 bg-canvas/90 text-text-muted text-[9px] tracking-[0.22em] uppercase font-sans font-medium px-2.5 py-1 border border-border-subtle">
-              Coming Soon
-            </span>
           ) : null}
 
           <div className="relative w-full h-full transition-transform duration-500 group-hover:scale-105">
-            <Image
-              src={product.image.src}
-              alt={product.image.alt}
+            <ProductImage product={product}
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 33vw, 25vw"
               className="object-contain object-center p-2"
@@ -90,61 +100,12 @@ export function ProductCard({ product, layout = "split" }: ProductCardProps) {
           </div>
 
           {/* Price & Quick Action Row */}
-          <div className="flex items-center justify-between pt-4 mt-2 border-t border-border-subtle/50">
+          <div className="flex flex-wrap gap-2 items-center justify-between pt-4 mt-2 border-t border-border-subtle/50">
             <span className="text-xs sm:text-sm text-text-secondary font-sans font-medium">
-              {product.price}
+              <ProductPrice product={product} />
             </span>
 
-            {isComingSoon ? (
-              <Link
-                href={productHref}
-                className="w-9 h-9 sm:w-8 sm:h-8 rounded-full border border-border flex items-center justify-center text-text-muted hover:border-brand-primary hover:text-brand-primary transition-all duration-200"
-                aria-label={`Preview ${product.name}`}
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 4.5v15m7.5-7.5h-15"
-                  />
-                </svg>
-              </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={handleQuickAdd}
-                className={`w-9 h-9 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
-                  justAdded
-                    ? "bg-brand-accent border-brand-accent text-canvas"
-                    : "border-border text-text-primary hover:bg-brand-primary hover:text-canvas hover:border-brand-primary"
-                }`}
-                aria-label={`Add ${product.name} to cart`}
-              >
-                {justAdded ? (
-                  <span className="text-xs font-bold leading-none">✓</span>
-                ) : (
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M12 4.5v15m7.5-7.5h-15"
-                    />
-                  </svg>
-                )}
-              </button>
-            )}
+            {quickAdd}
           </div>
         </div>
       </article>
@@ -162,9 +123,7 @@ export function ProductCard({ product, layout = "split" }: ProductCardProps) {
         aria-label={`View details for ${product.name}`}
       >
         <div className="relative w-full h-full min-h-[150px] transition-transform duration-500 group-hover:scale-105">
-          <Image
-            src={product.image.src}
-            alt={product.image.alt}
+          <ProductImage product={product}
             fill
             sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, (max-width: 1200px) 30vw, 20vw"
             className="object-contain object-center"
@@ -186,62 +145,13 @@ export function ProductCard({ product, layout = "split" }: ProductCardProps) {
 
           {/* Price or Availability */}
           <p className="text-xs sm:text-sm text-text-secondary font-sans font-medium">
-            {product.price}
+            <ProductPrice product={product} />
           </p>
         </div>
 
         {/* Quick Action Link / Button (Bottom Right) */}
         <div className="flex justify-end pt-4">
-          {isComingSoon ? (
-            <Link
-              href={productHref}
-              className="w-9 h-9 sm:w-8 sm:h-8 rounded-full border border-border flex items-center justify-center text-text-muted hover:border-brand-primary hover:text-brand-primary transition-all duration-200"
-              aria-label={`Preview ${product.name}`}
-            >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="1.75"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4.5v15m7.5-7.5h-15"
-                />
-              </svg>
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={handleQuickAdd}
-              className={`w-9 h-9 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
-                justAdded
-                  ? "bg-brand-accent border-brand-accent text-canvas"
-                  : "border-border text-text-primary hover:bg-brand-primary hover:text-canvas hover:border-brand-primary"
-              }`}
-              aria-label={`Add ${product.name} to cart`}
-            >
-              {justAdded ? (
-                <span className="text-xs font-bold leading-none">✓</span>
-              ) : (
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 4.5v15m7.5-7.5h-15"
-                  />
-                </svg>
-              )}
-            </button>
-          )}
+          {quickAdd}
         </div>
       </div>
     </article>

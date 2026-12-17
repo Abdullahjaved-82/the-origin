@@ -7,7 +7,8 @@ const slugPattern = /^[a-z0-9-]{1,200}$/;
 
 function toProduct(row: unknown): Product {
   if (!row || typeof row !== "object") throw new Error("Invalid product");
-  const { id, slug, name, description, category, price, imageUrl, isAvailable } =
+  const { id, slug, name, description, category, price, originalPrice,
+    imageUrl, isAvailable, availability, maxQuantity } =
     row as Record<string, unknown>;
   if (
     typeof id !== "string" || !id ||
@@ -21,13 +22,18 @@ function toProduct(row: unknown): Product {
   ) throw new Error("Invalid product fields");
 
   const media = productMedia.get(slug);
-  const remote = imageUrl?.startsWith("https://res.cloudinary.com/") ? imageUrl : null;
+  const remote = imageUrl && /^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/[^\s?#\\]+$/.test(imageUrl)
+    ? imageUrl : null;
+  // A legacy or incomplete response must never enable purchases.
+  const available = isAvailable && availability === "available" && maxQuantity === 10;
   return {
     id, slug, name, category,
     description: description ?? undefined,
     unitPrice: price,
-    price: `Rs. ${price.toLocaleString("en-PK")}`,
-    status: isAvailable ? "available" : "coming-soon",
+    originalPrice: typeof originalPrice === "number" && Number.isFinite(originalPrice)
+      && originalPrice > price ? originalPrice : null,
+    maxQuantity: 10,
+    status: available ? "available" : "unavailable",
     isLaunchProduct: media?.launch,
     volume: media?.volume,
     image: {
