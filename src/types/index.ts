@@ -29,6 +29,7 @@ export interface Product {
   slug: string;
   category: CategorySlug;
   price: string;
+  unitPrice: number;
   image: MediaImage;
   status: ProductStatus;
   isLaunchProduct?: boolean;

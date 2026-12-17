@@ -1,3 +1,4 @@
+import { Storefront } from "@/components/Storefront";
 import { Metadata } from "next";
 import { Header } from "@/components/Header";
 import { CategoryFooter } from "@/components/CategoryFooter";
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function CartPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-text-primary selection:bg-brand-accent/20 selection:text-brand-primary">
+    <Storefront>
       {/* Universal Header with live cart count badge */}
       <Header />
 
@@ -22,6 +23,6 @@ export default function CartPage() {
 
       {/* Universal Category Footer */}
       <CategoryFooter />
-    </div>
+    </Storefront>
   );
 }

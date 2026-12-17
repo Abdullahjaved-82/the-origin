@@ -7,25 +7,10 @@ import React, {
   useMemo,
   useCallback,
 } from "react";
-import { CartItem, CartDetailItem, CartContextType } from "@/types";
-import { ALL_PRODUCTS } from "@/data/products";
+import { Product, CartItem, CartDetailItem, CartContextType } from "@/types";
 
 const STORAGE_KEY = "the_origin_cart";
 const CART_UPDATE_EVENT = "the_origin_cart_update";
-
-/**
- * Extracts numeric value from formatted price strings (e.g. "Rs. 1,250" -> 1250)
- * solely using trusted product catalogue data.
- */
-export function parseNumericPrice(priceString: string): number {
-  if (!priceString) return 0;
-  // Match numeric portion (e.g. "1,250" or "1,250.00"), ignoring preceding "Rs."
-  const match = priceString.match(/(\d[\d,]*(\.\d+)?)/);
-  if (!match) return 0;
-  const cleanNumber = match[1].replace(/,/g, "");
-  const value = parseFloat(cleanNumber);
-  return isNaN(value) ? 0 : value;
-}
 
 function subscribe(callback: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -66,7 +51,7 @@ function writeStorage(items: CartItem[]) {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({ children, products }: { children: React.ReactNode; products: Product[] }) {
   // Sync with browser storage without cascading render side-effects
   const rawCartString = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   
@@ -78,37 +63,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const parsed = JSON.parse(rawCartString);
       if (!Array.isArray(parsed)) return [];
-      return parsed
-        .map((item) => {
-          if (
-            typeof item === "object" &&
-            item !== null &&
-            typeof item.productId === "string" &&
-            typeof item.quantity === "number" &&
-            !isNaN(item.quantity) &&
-            item.quantity >= 1
-          ) {
-            return {
-              productId: item.productId,
-              quantity: Math.max(1, Math.floor(item.quantity)),
-            };
-          }
-          return null;
-        })
-        .filter(
-          (item): item is CartItem =>
-            item !== null &&
-            ALL_PRODUCTS.some(
-              (p) =>
-                (p.id === item.productId || p.slug === item.productId) &&
-                p.status === "available" &&
-                !p.isComingSoon
-            )
-        );
+      const quantities = new Map<string, number>();
+      for (const item of parsed) {
+        if (!Number.isSafeInteger(item?.quantity) || item.quantity < 1) continue;
+        // Older bags stored slugs. Merge both formats under the API ID.
+        const product = products.find((p) => p.id === item.productId || p.slug === item.productId);
+        if (product?.status !== "available") continue;
+        quantities.set(product.id, (quantities.get(product.id) ?? 0) + item.quantity);
+      }
+      return Array.from(quantities, ([productId, quantity]) => ({ productId, quantity }));
     } catch {
       return [];
     }
-  }, [rawCartString]);
+  }, [rawCartString, products]);
 
   // Add item: enforces product existence and availability
   const addItem = useCallback(
@@ -116,7 +83,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const safeQty = Math.max(1, Math.floor(quantity));
       if (isNaN(safeQty) || safeQty < 1) return false;
 
-      const product = ALL_PRODUCTS.find(
+      const product = products.find(
         (p) => p.id === productId || p.slug === productId
       );
 
@@ -142,7 +109,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       writeStorage(currentItems);
       return true;
     },
-    [items]
+    [items, products]
   );
 
   // Update quantity (strictly enforcing quantity >= 1; removal is handled by removeItem)
@@ -181,12 +148,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     let sum = 0;
 
     for (const item of items) {
-      const product = ALL_PRODUCTS.find((p) => p.id === item.productId);
+      const product = products.find((p) => p.id === item.productId);
       if (!product || product.status !== "available" || product.isComingSoon) {
         continue;
       }
 
-      const unitPrice = parseNumericPrice(product.price);
+      const unitPrice = product.unitPrice;
       const lineTotal = unitPrice * item.quantity;
 
       count += item.quantity;
@@ -208,7 +175,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       subtotal: sum,
       formattedSubtotal: formatted,
     };
-  }, [items]);
+  }, [items, products]);
 
   const value: CartContextType = {
     items,

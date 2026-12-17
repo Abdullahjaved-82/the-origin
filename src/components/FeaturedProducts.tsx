@@ -26,8 +26,8 @@ export function FeaturedProducts({ products }: FeaturedProductsProps) {
           </p>
         </div>
 
-        {/* Product Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+        {products.length === 0 && <p className="text-center">No essentials available yet.</p>}
+        <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 ${products.length === 3 ? "lg:grid-cols-3" : "max-w-4xl mx-auto"}`}>
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

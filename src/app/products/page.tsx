@@ -1,9 +1,10 @@
+import { Storefront } from "@/components/Storefront";
 import { Metadata } from "next";
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { CategoryFooter } from "@/components/CategoryFooter";
 import { ProductListing } from "@/components/ProductListing";
-import { ALL_PRODUCTS } from "@/data/products";
+import { getProducts } from "@/lib/products";
 
 export const metadata: Metadata = {
   title: "Complete Catalogue | The Origin",
@@ -11,9 +12,15 @@ export const metadata: Metadata = {
     "Explore the complete collection of thoughtfully chosen essentials across skincare, haircare, makeup, and accessories.",
 };
 
-export default function ProductsPage() {
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ search?: string | string[] }>;
+}) {
+  const [products, { search }] = await Promise.all([getProducts(), searchParams]);
+  const query = (Array.isArray(search) ? search[0] : search) ?? "";
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-text-primary selection:bg-brand-accent/20 selection:text-brand-primary">
+    <Storefront>
       {/* Universal Header */}
       <Header />
 
@@ -42,7 +49,7 @@ export default function ProductsPage() {
                   The Catalogue
                 </h1>
                 <span className="bg-surface border border-border-subtle text-text-secondary text-[10px] sm:text-[11px] font-sans px-2.5 py-0.5 rounded-full font-medium">
-                  {ALL_PRODUCTS.length} Essentials
+                  {products.length} Essentials
                 </span>
               </div>
 
@@ -59,7 +66,9 @@ export default function ProductsPage() {
 
         {/* Complete Product Listing with all category tabs enabled */}
         <ProductListing
-          initialProducts={ALL_PRODUCTS}
+          key={query}
+          initialSearch={query}
+          initialProducts={products}
           currentCategory="all"
           showCategoryTabs={true}
           pageSize={12}
@@ -68,6 +77,6 @@ export default function ProductsPage() {
 
       {/* Category Footer Strip */}
       <CategoryFooter />
-    </div>
+    </Storefront>
   );
 }

@@ -1,3 +1,4 @@
+import { Storefront } from "@/components/Storefront";
 import { Suspense } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -6,7 +7,7 @@ import { CategoryFooter } from "@/components/CategoryFooter";
 import { CategoryHeader } from "@/components/CategoryHeader";
 import { ProductListing } from "@/components/ProductListing";
 import { CATEGORIES, getCategoryBySlug, isValidCategorySlug } from "@/data/categories";
-import { ALL_PRODUCTS } from "@/data/products";
+import { getProducts } from "@/lib/products";
 
 interface CategoryPageProps {
   params: Promise<{
@@ -100,7 +101,7 @@ async function CategoryContent({ params }: CategoryPageProps) {
   }
 
   // Filter products for this specific category
-  const categoryProducts = ALL_PRODUCTS.filter(
+  const categoryProducts = (await getProducts()).filter(
     (product) => product.category === category.slug
   );
 
@@ -130,7 +131,7 @@ async function CategoryContent({ params }: CategoryPageProps) {
  */
 export default function CategoryPage({ params }: CategoryPageProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-text-primary selection:bg-brand-accent/20 selection:text-brand-primary">
+    <Storefront>
       {/* 1. Universal Header & Navigation (Immediate Shell) */}
       <Header />
 
@@ -143,6 +144,6 @@ export default function CategoryPage({ params }: CategoryPageProps) {
 
       {/* 3. Category Footer Strip (Immediate Shell) */}
       <CategoryFooter />
-    </div>
+    </Storefront>
   );
 }

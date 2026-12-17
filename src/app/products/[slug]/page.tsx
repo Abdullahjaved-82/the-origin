@@ -1,25 +1,16 @@
+import { Storefront } from "@/components/Storefront";
 import { Suspense } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/Header";
 import { CategoryFooter } from "@/components/CategoryFooter";
 import { ProductDetail } from "@/components/ProductDetail";
-import { ALL_PRODUCTS, getProductBySlug, getRelatedProducts } from "@/data/products";
+import { getProductBySlug, getProducts } from "@/lib/products";
 
 interface ProductPageProps {
   params: Promise<{
     slug: string;
   }>;
-}
-
-/**
- * Pre-render static pages for all catalogue products,
- * especially the confirmed launch products (Moisturizer & BB Cream)
- */
-export function generateStaticParams() {
-  return ALL_PRODUCTS.map((product) => ({
-    slug: product.slug,
-  }));
 }
 
 /**
@@ -29,7 +20,7 @@ export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     return {
@@ -82,13 +73,15 @@ function ProductDetailSkeleton() {
  */
 async function ProductDetailContent({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     notFound();
   }
 
-  const relatedProducts = getRelatedProducts(product.slug, 3);
+  const relatedProducts = (await getProducts())
+    .filter((item) => item.slug !== slug && item.category === product.category)
+    .slice(0, 3);
 
   return (
     <ProductDetail
@@ -105,7 +98,7 @@ async function ProductDetailContent({ params }: ProductPageProps) {
  */
 export default function ProductPage({ params }: ProductPageProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-text-primary selection:bg-brand-accent/20 selection:text-brand-primary">
+    <Storefront>
       {/* 1. Universal Header */}
       <Header />
 
@@ -118,6 +111,6 @@ export default function ProductPage({ params }: ProductPageProps) {
 
       {/* 3. Category Footer */}
       <CategoryFooter />
-    </div>
+    </Storefront>
   );
 }

@@ -1,28 +1,21 @@
 "use client";
 
-import { useState, useMemo, useSyncExternalStore } from "react";
+import { useState, useMemo } from "react";
 import { Product, CategorySlug } from "@/types";
 import { ProductCard } from "@/components/ProductCard";
 import { CATEGORIES } from "@/data/categories";
 
 interface ProductListingProps {
   initialProducts: Product[];
+  initialSearch?: string;
   currentCategory?: CategorySlug | "all";
   showCategoryTabs?: boolean;
   pageSize?: number;
 }
 
-const emptySubscribe = () => () => {};
-
-function getSearchSnapshot() {
-  if (typeof window !== "undefined") {
-    return new URLSearchParams(window.location.search).get("search") || "";
-  }
-  return "";
-}
-
 export function ProductListing({
   initialProducts,
+  initialSearch = "",
   currentCategory = "all",
   showCategoryTabs = true,
   pageSize = 12,
@@ -32,10 +25,7 @@ export function ProductListing({
     currentCategory
   );
 
-  // Sync search param from URL without cascading effect
-  const urlSearchQuery = useSyncExternalStore(emptySubscribe, getSearchSnapshot, () => "");
-  const [userInputSearch, setUserInputSearch] = useState<string | null>(null);
-  const searchQuery = userInputSearch !== null ? userInputSearch : urlSearchQuery;
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
 
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc" | "name-asc">(
     "featured"
@@ -78,17 +68,9 @@ export function ProductListing({
     } else if (sortBy === "name-asc") {
       result.sort((a, b) => a.name.localeCompare(b.name));
     } else if (sortBy === "price-asc") {
-      result.sort((a, b) => {
-        const pA = parseFloat(a.price.replace(/[^\d.]/g, "")) || 0;
-        const pB = parseFloat(b.price.replace(/[^\d.]/g, "")) || 0;
-        return pA - pB;
-      });
+      result.sort((a, b) => a.unitPrice - b.unitPrice);
     } else if (sortBy === "price-desc") {
-      result.sort((a, b) => {
-        const pA = parseFloat(a.price.replace(/[^\d.]/g, "")) || 0;
-        const pB = parseFloat(b.price.replace(/[^\d.]/g, "")) || 0;
-        return pB - pA;
-      });
+      result.sort((a, b) => b.unitPrice - a.unitPrice);
     }
 
     return result;
@@ -107,7 +89,7 @@ export function ProductListing({
   // Reset filters handler
   const handleResetFilters = () => {
     setSelectedCategory(currentCategory);
-    setUserInputSearch("");
+    setSearchQuery("");
     setSortBy("featured");
     setStatusFilter("all");
     setCurrentPage(1);
@@ -164,7 +146,7 @@ export function ProductListing({
                 placeholder="Search essentials..."
                 value={searchQuery}
                 onChange={(e) => {
-                  setUserInputSearch(e.target.value);
+                  setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
                 className="w-full bg-surface border border-border-subtle text-xs sm:text-sm text-brand-primary placeholder:text-text-muted px-3.5 py-2.5 pr-9 focus:outline-none focus:border-brand-accent transition-colors font-sans"
@@ -174,7 +156,7 @@ export function ProductListing({
                 <button
                   type="button"
                   onClick={() => {
-                    setUserInputSearch("");
+                    setSearchQuery("");
                     setCurrentPage(1);
                   }}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-brand-primary text-xs p-1"

@@ -1,10 +1,13 @@
+import { Suspense } from "react";
+import { Storefront } from "@/components/Storefront";
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { CategoryFooter } from "@/components/CategoryFooter";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-text-primary selection:bg-brand-accent/20 selection:text-brand-primary">
+    <Suspense fallback={<p>Page Not Found</p>}>
+      <Storefront>
       <Header />
 
       <main className="flex-1 flex items-center justify-center py-20 px-4 sm:px-6 lg:px-12 text-center">
@@ -37,6 +40,7 @@ export default function NotFound() {
       </main>
 
       <CategoryFooter />
-    </div>
+      </Storefront>
+    </Suspense>
   );
 }
