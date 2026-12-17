@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { initCache, closeCache } from "./lib/cache.js";
+import { closeDatabase, isDatabaseConfigured } from "./lib/db.js";
 
 /**
  * Server bootstrap.
@@ -10,6 +11,12 @@ import { initCache, closeCache } from "./lib/cache.js";
  */
 function start(): void {
   initCache();
+
+  if (!isDatabaseConfigured()) {
+    console.warn(
+      "[server] DATABASE_URL not set — admin product and inventory routes will report 503."
+    );
+  }
 
   const app = createApp();
   const server = app.listen(env.PORT, "0.0.0.0", () => {
@@ -22,7 +29,7 @@ function start(): void {
     console.info(`[server] ${signal} received — shutting down.`);
 
     server.close(() => {
-      void closeCache().finally(() => process.exit(0));
+      void Promise.all([closeCache(), closeDatabase()]).finally(() => process.exit(0));
     });
 
     // Force-exit if connections do not drain in time.

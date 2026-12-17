@@ -28,6 +28,22 @@ const envSchema = z.object({
   // A missing or malformed allowlist entry disables only the admin routes.
   ADMIN_USER_ID: z.string().trim().toLowerCase().pipe(z.uuid()).optional().catch(undefined),
 
+  /**
+   * Least-privilege Postgres login for the private `origin_store` schema.
+   *
+   * Only the admin product/inventory routes use it, and only through the
+   * `origin_backend` group role created by 003_backend_access.sql. It is
+   * optional so the public storefront keeps working without it; the admin
+   * product routes report themselves unavailable until it is configured.
+   * Must include `sslmode=verify-full` in every deployed environment.
+   */
+  DATABASE_URL: z
+    .string()
+    .min(1)
+    .refine((value) => /^postgres(ql)?:\/\//.test(value), "Must be a PostgreSQL URL")
+    .optional(),
+  SUPABASE_DB_CA_CERT: z.string().trim().optional(),
+
   /** Optional in development; required in production (enforced below). */
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),

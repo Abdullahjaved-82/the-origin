@@ -32,6 +32,8 @@ export interface ProductRow {
   slug: string;
   description: string | null;
   price: number;
+  storefront_price: number;
+  can_purchase: boolean;
   category: string;
   image_url: string | null;
   is_available: boolean;
@@ -42,4 +44,4 @@ export const PRODUCTS_TABLE = "products";
 
 /** Columns selected for API responses — explicit, so schema drift is visible. */
 export const PRODUCT_COLUMNS =
-  "id,name,slug,description,price,category,image_url,is_available,created_at";
+  "id,name,slug,description,price,storefront_price,can_purchase,category,image_url,is_available,created_at";

@@ -32,6 +32,10 @@ export class AppError extends Error {
     return new AppError(404, "NOT_FOUND", message);
   }
 
+  static conflict(message = "The resource already exists"): AppError {
+    return new AppError(409, "CONFLICT", message);
+  }
+
   static upstream(message = "Upstream service unavailable"): AppError {
     return new AppError(502, "UPSTREAM_ERROR", message);
   }

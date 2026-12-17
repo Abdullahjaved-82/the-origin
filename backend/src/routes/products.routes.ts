@@ -4,8 +4,8 @@ import {
   PRODUCTS_TABLE,
   PRODUCT_COLUMNS,
   supabase,
-  type ProductRow,
 } from "../lib/supabase.js";
+import { toStorefrontProduct, type ProductDto } from "../lib/storefront.js";
 import {
   cacheGet,
   cacheSet,
@@ -15,33 +15,6 @@ import {
 import { AppError, asyncHandler } from "../middleware/error.js";
 
 export const productsRouter: Router = Router();
-
-/** Shape returned to clients. Derived from the live `products` schema. */
-export interface ProductDto {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-  price: number;
-  category: string;
-  imageUrl: string | null;
-  isAvailable: boolean;
-  createdAt: string;
-}
-
-function toDto(row: ProductRow): ProductDto {
-  return {
-    id: row.id,
-    name: row.name,
-    slug: row.slug,
-    description: row.description,
-    price: row.price,
-    category: row.category,
-    imageUrl: row.image_url,
-    isAvailable: row.is_available,
-    createdAt: row.created_at,
-  };
-}
 
 const slugParamSchema = z.object({
   slug: z
@@ -80,7 +53,7 @@ productsRouter.get(
       throw AppError.upstream("Unable to load products.");
     }
 
-    const products = ((data ?? []) as ProductRow[]).map(toDto);
+    const products = (data ?? []).map(toStorefrontProduct);
 
     await cacheSet(cacheKey, products, PRODUCT_CACHE_TTL_SECONDS);
 
@@ -132,7 +105,7 @@ productsRouter.get(
       throw AppError.notFound("Product not found.");
     }
 
-    const product = toDto(data as ProductRow);
+    const product = toStorefrontProduct(data);
     await cacheSet(cacheKey, product, PRODUCT_CACHE_TTL_SECONDS);
 
     res.setHeader("X-Cache", "MISS");
