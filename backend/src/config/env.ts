@@ -25,6 +25,9 @@ const envSchema = z.object({
    */
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
 
+  // A missing or malformed allowlist entry disables only the admin routes.
+  ADMIN_USER_ID: z.string().trim().toLowerCase().pipe(z.uuid()).optional().catch(undefined),
+
   /** Optional in development; required in production (enforced below). */
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),

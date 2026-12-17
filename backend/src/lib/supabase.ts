@@ -7,7 +7,8 @@ import { env } from "../config/env.js";
  * Uses the publishable (anon) key so that every query remains subject to the
  * table's RLS policies. These endpoints only read publicly available products,
  * so the elevated service-role key is neither needed nor appropriate.
- * Sessions are disabled because this client only performs data queries.
+ * Admin authentication verifies an explicit token per request. Never sign
+ * a user into this shared client, which also serves public product queries.
  */
 export const supabase: SupabaseClient = createClient(
   env.SUPABASE_URL,

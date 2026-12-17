@@ -4,6 +4,7 @@ import cors, { type CorsOptions } from "cors";
 import { corsOrigins, isProduction } from "./config/env.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { productsRouter } from "./routes/products.routes.js";
+import { adminRouter } from "./routes/admin.routes.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 
 /**
@@ -50,6 +51,7 @@ export function createApp(): Express {
   // Routes
   app.use("/api", healthRouter);
   app.use("/api", productsRouter);
+  app.use("/api/admin", adminRouter);
 
   // 404 then centralised error handling (must be last).
   app.use(notFoundHandler);
