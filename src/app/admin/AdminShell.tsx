@@ -7,7 +7,9 @@ import { RenewSession } from "./RenewSession";
 import { readAdmin } from "./session";
 
 /** Shared admin navigation. `current` marks the active item for assistive tech. */
-export function AdminSidebar({ current }: { current: "dashboard" | "products" | "inventory" }) {
+type Section = "dashboard" | "products" | "inventory" | "orders" | "delivery";
+
+export function AdminSidebar({ current }: { current: Section }) {
   const items = [
     {
       key: "dashboard" as const,
@@ -27,6 +29,10 @@ export function AdminSidebar({ current }: { current: "dashboard" | "products" | 
       label: "Inventory",
       icon: <path d="M2 3h12v12H2zM2 8h12M8 3v12" />,
     },
+    { key: "orders", href: "/admin/orders", label: "Orders",
+      icon: <path d="M3 1h11v15H3zM5 5h7M5 8h7M5 11h4" /> },
+    { key: "delivery", href: "/admin/settings/delivery", label: "Delivery",
+      icon: <path d="M1 3h9v9H1zM10 6h3l3 4v2h-6M6 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0M15 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0" /> },
   ];
 
   return (
@@ -84,7 +90,7 @@ export async function AdminShell({
   current,
   children,
 }: {
-  current: "dashboard" | "products" | "inventory";
+  current: Section;
   children: React.ReactNode;
 }) {
   const admin = await readAdmin();
@@ -113,7 +119,7 @@ export function AdminPageFrame({
   current,
   children,
 }: {
-  current: "dashboard" | "products" | "inventory";
+  current: Section;
   children: React.ReactNode;
 }) {
   return (

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { ProductImage, ProductPrice } from "@/components/ProductOffer";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
@@ -15,8 +14,6 @@ export function CartView() {
     removeItem,
     clearCart,
   } = useCart();
-
-  const [checkoutNotice, setCheckoutNotice] = useState(false);
 
   // 1. Initial hydration skeleton
   if (!isLoaded) {
@@ -263,41 +260,20 @@ export function CartView() {
                   </span>
                 </div>
                 <span className="text-xs uppercase font-medium text-brand-accent tracking-wider">
-                  Complimentary
+                  Calculated at checkout
                 </span>
               </div>
 
-              <div className="flex justify-between items-baseline border-t border-border pt-4 text-brand-primary">
-                <div>
-                  <span className="font-serif text-base sm:text-lg font-medium">Estimated Total</span>
-                  <span className="block text-[11px] text-text-muted font-sans">
-                    Includes all local taxes
-                  </span>
-                </div>
-                <span className="font-serif text-xl sm:text-2xl font-medium text-brand-primary">
-                  {formattedSubtotal}
-                </span>
-              </div>
             </div>
 
             {/* Checkout Action Button */}
             <div className="pt-2 space-y-3">
-              <button
-                type="button"
-                onClick={() => setCheckoutNotice(true)}
-                className="w-full min-h-[48px] py-4 px-6 bg-brand-primary text-canvas hover:bg-brand-primary-hover text-xs tracking-[0.22em] font-medium uppercase font-sans transition-all duration-200 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+              <Link
+                href="/checkout"
+                className="block text-center w-full min-h-[48px] py-4 px-6 bg-brand-primary text-canvas hover:bg-brand-primary-hover text-xs tracking-[0.22em] font-medium uppercase font-sans transition-all duration-200 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
                 Proceed to Checkout
-              </button>
-
-              {checkoutNotice && (
-                <div className="p-3 bg-canvas border border-brand-accent/40 text-xs text-text-secondary text-center leading-relaxed font-sans space-y-1">
-                  <p className="font-medium text-brand-primary">Launch Preview Notice</p>
-                  <p>
-                    Online payment processing will be unlocked at official public launch.
-                  </p>
-                </div>
-              )}
+              </Link>
             </div>
 
             {/* Brand Commitments */}

@@ -14,6 +14,8 @@ export const metadata: Metadata = {
 };
 
 const shortcuts = [
+  { href: "/admin/orders", title: "Orders", body: "Find an order, check delivery details and update its progress." },
+  { href: "/admin/settings/delivery", title: "Delivery", body: "Set delivery charges, free shipping and Cash on Delivery availability." },
   {
     href: "/admin/products",
     title: "Products",

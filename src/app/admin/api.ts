@@ -87,7 +87,7 @@ function toFieldMap(details: unknown): Record<string, string> | undefined {
  * state, and a thrown exception inside a Server Component would hide the whole
  * page. A 401/403 is reported as-is so the page can redirect to sign-in.
  */
-async function request<T>(
+export async function request<T>(
   path: string,
   init: RequestInit = {}
 ): Promise<AdminResult<T>> {
@@ -135,7 +135,7 @@ async function request<T>(
       ok: false,
       status: 503,
       code: "UNAVAILABLE",
-      message: "The product service is unavailable. Please try again.",
+      message: "The service is unavailable. Please try again.",
     };
   }
 }

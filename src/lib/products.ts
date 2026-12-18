@@ -52,6 +52,7 @@ async function requestProducts(slug?: string): Promise<unknown> {
   const base = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
   if (!base) throw new Error("Missing NEXT_PUBLIC_API_URL");
   const response = await fetch(`${base}/api/products${slug ? "/" + slug : ""}`, {
+    cache: "no-store",
     signal: AbortSignal.timeout(12000),
   });
   if (slug && response.status === 404) return null;
