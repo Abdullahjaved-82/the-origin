@@ -1,0 +1,63 @@
+.origin-footer {
+  color: var(--canvas);
+  background: #303b2c;
+  padding: 0 max(5%, (100% - 1340px) / 2);
+  font-size: 14px;
+}
+.footer-main {
+  display: grid;
+  grid-template-columns: 1.4fr .8fr 1fr 1.15fr;
+  gap: 4vw;
+  padding-block: clamp(44px, 4.6vw, 80px);
+}
+.footer-main h2 {
+  font-size: 12px;
+  color: #e6d4ac;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  margin-bottom: 16px;
+  font-weight: 500;
+}
+.footer-main p { line-height: 1.7; max-width: 32ch; color: #e1e4da; margin-top: 14px; }
+.footer-main nav a, .footer-main summary {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+}
+.footer-main nav a { width: fit-content; }
+.footer-main :is(nav a, summary):hover, .footer-end button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.footer-main summary { justify-content: space-between; gap: 10px; list-style: none; }
+.footer-main summary::-webkit-details-marker { display: none; }
+.footer-main summary::after { content: "+"; font-size: 19px; color: #e6d4ac; }
+.footer-main details[open] summary::after { content: "−"; }
+.footer-main details p { margin: 6px 0 12px; }
+.footer-end {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid #f4efe642;
+  padding-block: 16px;
+  font-size: 12px;
+  color: #dadfce;
+}
+.footer-end button { color: var(--canvas); font-size: 11px; margin: 0; }
+@media (max-width: 940px) {
+  .footer-main { grid-template-columns: 1.2fr .8fr 1fr; gap: 32px; }
+  .footer-main > div:last-child { grid-column: 1 / -1; }
+  .footer-main details p { max-width: 54ch; }
+}
+@media (max-width: 699px) {
+  .origin-footer { padding-inline: 20px; }
+  .footer-main { grid-template-columns: 1fr 1fr; gap: 25px 16px; padding-block: 32px; }
+  .footer-main > div:first-child { grid-column: 1 / -1; }
+  .footer-main p { max-width: 41ch; margin-top: 8px; }
+  .footer-main h2 { margin-bottom: 7px; }
+  .footer-main nav a, .footer-main summary { min-height: 44px; }
+  .footer-main details { border-bottom: 1px solid #f4efe633; }
+  .footer-end { display: grid; gap: 6px; padding-block: 20px 28px; border: none; }
+  .footer-end button { justify-self: start; padding: 0; }
+}

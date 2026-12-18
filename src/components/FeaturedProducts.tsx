@@ -1,38 +1,42 @@
-import { Product } from "@/types";
-import { ProductCard } from "@/components/ProductCard";
+import Link from "next/link";
+import type { Product } from "@/types";
+import { ProductCard } from "./ProductCard";
+import { home } from "@/data/hero";
 
-interface FeaturedProductsProps {
-  products: Product[];
-}
-
-export function FeaturedProducts({ products }: FeaturedProductsProps) {
+export function FeaturedProducts({ products }: { products?: Product[] | null }) {
   return (
-    <section
-      id="collection"
-      className="w-full py-16 sm:py-24 bg-canvas px-4 sm:px-6 lg:px-12"
-      aria-labelledby="essentials-heading"
-    >
-      <div className="max-w-7xl mx-auto">
-        {/* Section Header */}
-        <div className="text-center mb-12 sm:mb-16 space-y-2">
-          <h2
-            id="essentials-heading"
-            className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-brand-primary tracking-tight"
-          >
-            The First Essentials
-          </h2>
-          <p className="font-serif italic text-base sm:text-lg text-text-secondary font-light">
-            A considered beginning.
-          </p>
+    <section id="collection" className="home-wrap home-section" aria-labelledby="essentials-heading">
+      <div className="home-title">
+        <h2 id="essentials-heading">{home.featured.title}</h2>
+        <p>{home.featured.description}</p>
+      </div>
+      {products === undefined ? (
+        <div role="status" className="essential-pair loading-pair">
+          <span className="sr-only">Loading essentials…</span>
         </div>
-
-        {products.length === 0 && <p className="text-center">No essentials available yet.</p>}
-        <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 ${products.length === 3 ? "lg:grid-cols-3" : "max-w-4xl mx-auto"}`}>
+      ) : products === null ? (
+        <div role="alert" className="text-center">
+          <p>We couldn’t load the collection.</p>
+          <form action="/#collection">
+            <button className="ink-link">Try again</button>
+          </form>
+        </div>
+      ) : products.length ? (
+        <div className="essential-pair">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
-      </div>
+      ) : (
+        <p className="text-center">Our collection is currently empty. Please check back soon.</p>
+      )}
+      {products !== null && (
+        <div className="all-products">
+          <Link className="ink-link" href="/products">
+            Shop all products <span aria-hidden>→</span>
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

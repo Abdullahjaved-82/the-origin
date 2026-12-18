@@ -51,6 +51,7 @@ next-env.d.ts
 /jira-defects.csv
 /report-assets/
 /audit-screenshots/
+/redesign-preview/
 
 # report-only generation and diagnostic scripts
 /scripts/lab_capture.py

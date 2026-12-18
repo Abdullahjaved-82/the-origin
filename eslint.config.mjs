@@ -8,6 +8,10 @@ const eslintConfig = defineConfig([
   // Override default ignores of eslint-config-next.
   globalIgnores([
     "backend/**",
+    "selenium-tests/**",
+    "redesign-preview/**",
+    "Selenium_Test_Cases/**",
+    ".venv-docs/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

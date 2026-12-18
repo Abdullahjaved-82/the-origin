@@ -30,6 +30,9 @@ try {
     assert.equal(await js("innerWidth"), width);
     assert.ok(await js("document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
     if (width >= 768) {
+      const collections = await find('header nav button[aria-expanded="false"]');
+      await collections.sendKeys(Key.ENTER);
+      await find('header nav button[aria-expanded="true"]');
       await find('header nav a[aria-current="page"][href="/haircare"]');
     } else {
       const open = await find('[aria-label="Open navigation menu"]');

@@ -39,9 +39,11 @@ export function ProductCard({ product, layout = "split" }: ProductCardProps) {
       onClick={handleQuickAdd}
       disabled={!!message}
       aria-label={message ? `${product.name} — ${message}` : `Add ${product.name} to cart`}
-      className={message
-        ? "text-xs font-medium text-text-secondary text-right cursor-not-allowed"
-        : "size-9 shrink-0 rounded-full border border-border text-lg text-brand-primary hover:bg-brand-primary hover:text-canvas transition-colors"}
+      className={
+        message
+          ? "text-xs font-medium text-text-secondary text-right cursor-not-allowed"
+          : "size-9 shrink-0 rounded-full border border-border text-lg text-brand-primary hover:bg-brand-primary hover:text-canvas transition-colors"
+      }
     >
       {message ?? (justAdded ? "✓" : "+")}
     </button>
@@ -65,7 +67,8 @@ export function ProductCard({ product, layout = "split" }: ProductCardProps) {
           ) : null}
 
           <div className="relative w-full h-full transition-transform duration-500 group-hover:scale-105">
-            <ProductImage product={product}
+            <ProductImage
+              product={product}
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 33vw, 25vw"
               className="object-contain object-center p-2"
@@ -83,20 +86,14 @@ export function ProductCard({ product, layout = "split" }: ProductCardProps) {
             )}
 
             <h3 className="font-serif text-base sm:text-lg text-brand-primary font-normal leading-snug group-hover:text-brand-accent transition-colors">
-              <Link href={productHref}>
-                {product.name}
-              </Link>
+              <Link href={productHref}>{product.name}</Link>
             </h3>
 
             {/* Minimalist divider line */}
             <div className="w-8 h-[1px] bg-border transition-all duration-300 group-hover:w-12 group-hover:bg-brand-accent" />
 
             {/* Volume / Description hint if available */}
-            {product.volume && (
-              <p className="text-[11px] text-text-muted font-sans">
-                {product.volume}
-              </p>
-            )}
+            {product.volume && <p className="text-[11px] text-text-muted font-sans">{product.volume}</p>}
           </div>
 
           {/* Price & Quick Action Row */}
@@ -112,48 +109,45 @@ export function ProductCard({ product, layout = "split" }: ProductCardProps) {
     );
   }
 
-  // 2. Responsive split layout for homepage showcase ("The First Essentials")
-  // Adapts naturally from vertical card on narrow mobile (<480px) to horizontal split on tablet & desktop
+  const alternate = product.images.find((image) => image.src !== product.image.src);
   return (
-    <article className="group relative flex flex-col min-[480px]:flex-row items-stretch bg-surface-tint/80 border border-border-subtle hover:border-brand-accent/50 transition-all duration-300 overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_20px_rgba(42,45,37,0.06)]">
-      {/* Product Image Container */}
-      <Link
-        href={productHref}
-        className="relative w-full min-[480px]:w-1/2 min-h-[180px] sm:min-h-[210px] bg-[#F2EDE4]/60 flex items-center justify-center p-4 overflow-hidden block"
-        aria-label={`View details for ${product.name}`}
-      >
-        <div className="relative w-full h-full min-h-[150px] transition-transform duration-500 group-hover:scale-105">
-          <ProductImage product={product}
+    <article className="essential">
+      <Link href={productHref} className="essential-photo" aria-label={"View " + product.name}>
+        <ProductImage
+          product={product}
+          fill
+          sizes="(max-width: 699px) 92vw, (max-width: 1250px) 44vw, 540px"
+          className={product.image.src.startsWith("/images/home/") ? "object-cover" : "object-contain"}
+        />
+        {alternate && (
+          <ProductImage
+            product={{ ...product, image: alternate }}
             fill
-            sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, (max-width: 1200px) 30vw, 20vw"
-            className="object-contain object-center"
+            sizes="(max-width: 699px) 92vw, 45vw"
+            className="alternate object-contain"
           />
-        </div>
+        )}
       </Link>
-
-      {/* Product Information Container */}
-      <div className="relative w-full min-[480px]:w-1/2 flex flex-col justify-between p-4 sm:p-6 bg-surface-tint">
-        <div className="space-y-3">
-          <h3 className="font-serif text-base sm:text-lg text-brand-primary font-normal leading-snug">
-            <Link href={productHref} className="hover:text-brand-accent transition-colors">
-              {product.name}
-            </Link>
-          </h3>
-
-          {/* Minimalist divider line */}
-          <div className="w-8 h-[1px] bg-border transition-all duration-300 group-hover:w-12 group-hover:bg-brand-accent" />
-
-          {/* Price or Availability */}
-          <p className="text-xs sm:text-sm text-text-secondary font-sans font-medium">
-            <ProductPrice product={product} />
-          </p>
-        </div>
-
-        {/* Quick Action Link / Button (Bottom Right) */}
-        <div className="flex justify-end pt-4">
-          {quickAdd}
-        </div>
+      <div className="essential-meta">
+        <span>{product.category}</span>
+        <span>{product.status === "available" ? "In stock" : "Unavailable"}</span>
       </div>
+      <div className="essential-info">
+        <h3>
+          <Link href={productHref}>{product.name}</Link>
+        </h3>
+        <ProductPrice product={product} />
+      </div>
+      <button
+        type="button"
+        disabled={!!message}
+        onClick={handleQuickAdd}
+        className="shop-action w-full"
+        aria-live="polite"
+        aria-label={(message ?? (justAdded ? "Added to Bag" : "Add to Bag")) + " — " + product.name}
+      >
+        {message ?? (justAdded ? "Added to Bag ✓" : "Add to Bag")}
+      </button>
     </article>
   );
 }
