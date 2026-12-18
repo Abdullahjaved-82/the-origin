@@ -10,14 +10,14 @@
   /* Brand Palette (extracted from design reference) */
   --brand-primary: #333A2B;
   --brand-primary-hover: #262C20;
-  --brand-accent: #748366;
+  --brand-accent: #586B4D;
   --brand-accent-light: #9BAA8D;
   --brand-muted: #8E9B82;
 
   /* Typography Colors */
   --text-primary: #2A2D25;
   --text-secondary: #5A6054;
-  --text-muted: #7E8578;
+  --text-muted: #646B5E;
   --text-light: #FAF7F2;
 
   /* Borders & Dividers */
@@ -116,6 +116,13 @@ body {
   transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
+[role="dialog"] nav a[aria-current="page"] > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--brand-accent);
+}
+
+.nav-link-underline[aria-current="page"]::after,
 .nav-link-underline:hover::after {
   transform: scaleX(1);
   transform-origin: left center;

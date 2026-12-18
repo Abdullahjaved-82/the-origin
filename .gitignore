@@ -40,3 +40,33 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local academic submission artifacts
+/Final_Lab_Submission/
+/Final_Lab_Report.docx
+/Selenium_Test_Cases/
+/Selenium_Test_Cases.zip
+/SDD_Technical_Analysis.md
+/GEMINI_NOTES.md
+/jira-defects.csv
+/report-assets/
+/audit-screenshots/
+
+# report-only generation and diagnostic scripts
+/scripts/lab_capture.py
+/scripts/lab_extra.py
+/scripts/lab_notes.py
+/scripts/lab_proof.ps1
+/scripts/lab_submission.py
+/scripts/lab_word.ps1
+/scripts/make_contrast_figure.py
+/scripts/make_lab_report.py
+/contrast.mjs
+
+# local development tools and generated diagnostics
+/.venv-docs/
+/backend/dist/
+**/node_modules/
+*.log
+*.tmp
+*.trace

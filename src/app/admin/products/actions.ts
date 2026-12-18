@@ -168,6 +168,7 @@ export async function setPublication(
   revalidatePath("/admin/products");
   revalidatePath(`/admin/products/${id}`);
   revalidatePath("/admin/inventory");
+  refreshCatalogue();
   return { message: "" };
 }
 
@@ -219,6 +220,7 @@ export async function adjustStock(
   revalidatePath("/admin/inventory");
   revalidatePath("/admin/products");
   revalidatePath(`/admin/products/${id}`);
+  refreshCatalogue();
   return {
     message: opening
       ? `Opening count recorded: ${result.data.data.stock} in stock.`

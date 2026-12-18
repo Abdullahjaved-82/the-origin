@@ -5,7 +5,7 @@ import { corsOrigins, isProduction } from "./config/env.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { productsRouter } from "./routes/products.routes.js";
 import { adminRouter } from "./routes/admin.routes.js";
-import { errorHandler, notFoundHandler } from "./middleware/error.js";
+import { AppError, errorHandler, notFoundHandler } from "./middleware/error.js";
 
 /**
  * Builds the Express application.
@@ -35,7 +35,7 @@ export function createApp(): Express {
       // Allow same-origin/server-to-server requests that send no Origin header.
       if (!origin) return callback(null, true);
       if (corsOrigins.includes(origin)) return callback(null, true);
-      return callback(new Error(`Origin not allowed by CORS: ${origin}`));
+      return callback(new AppError(403, "ORIGIN_DENIED", "Origin not allowed."));
     },
     methods: ["GET", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],

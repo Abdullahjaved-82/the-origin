@@ -20,10 +20,6 @@ const CLOUDORA_WHATSAPP_NUMBER: string = "";
  * `CopyrightYear` (dynamic year, which cannot be read during prerender under
  * `cacheComponents`) and `BackToTop` (scroll interaction).
  *
- * Type contrast note: `--text-muted` and `--brand-accent` fall below 4.5:1 on
- * the `canvas-subtle` background, so body and link text use `text-secondary`
- * (5.67:1) and headings use `text-brand-primary` (10.3:1). Restraint here comes
- * from size, tracking and hairline rules rather than from low-contrast grey.
  */
 
 const footerLinkClass =

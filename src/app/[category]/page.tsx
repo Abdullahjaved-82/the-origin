@@ -1,5 +1,6 @@
 import { Storefront } from "@/components/Storefront";
 import { Suspense } from "react";
+import Link from "next/link";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/Header";
@@ -104,6 +105,24 @@ async function CategoryContent({ params }: CategoryPageProps) {
   const categoryProducts = (await getProducts()).filter(
     (product) => product.category === category.slug
   );
+
+  if (!categoryProducts.length) {
+    return (
+      <section className="bg-canvas px-5 py-14 sm:py-24 text-center">
+        <div className="mx-auto max-w-3xl border border-border-subtle bg-canvas-subtle/60 px-6 py-14 sm:py-20">
+          <p className="text-xs uppercase tracking-[0.3em] text-brand-accent">Coming Soon</p>
+          <h1 className="mt-5 font-serif text-4xl sm:text-6xl text-brand-primary">{category.name}</h1>
+          <div aria-hidden="true" className="mx-auto my-6 h-px w-12 bg-brand-accent" />
+          <p className="mx-auto max-w-sm text-text-secondary leading-relaxed">
+            We’re preparing our first {category.name.toLowerCase()} collection. In the meantime, explore our current essentials.
+          </p>
+          <Link href="/products" className="mt-8 inline-block bg-brand-primary px-6 py-4 text-xs uppercase tracking-widest text-canvas hover:bg-brand-primary-hover">
+            Explore the catalogue
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <>

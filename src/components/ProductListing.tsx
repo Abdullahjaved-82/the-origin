@@ -25,7 +25,16 @@ export function ProductListing({
     currentCategory
   );
 
-  const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [searchQuery, setQuery] = useState(initialSearch);
+
+  function setSearchQuery(value: string) {
+    setQuery(value);
+    if (!showCategoryTabs) return;
+    const url = new URL(window.location.href);
+    if (value.trim()) url.searchParams.set("search", value);
+    else url.searchParams.delete("search");
+    window.history.replaceState(null, "", url);
+  }
 
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc" | "name-asc">(
     "featured"

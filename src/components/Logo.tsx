@@ -49,7 +49,7 @@ export function Logo({
     sage: {
       monogram: "text-brand-accent",
       wordmark: "text-brand-accent",
-      tagline: "text-brand-accent/80",
+      tagline: "text-brand-accent",
     },
     monochrome: {
       monogram: "text-current",

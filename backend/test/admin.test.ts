@@ -46,6 +46,7 @@ test("admin API", async (t) => {
   const url = await listen(upstream);
   Object.assign(process.env, {
     NODE_ENV: "test",
+    CORS_ORIGINS: "https://shop.example.test",
     SUPABASE_URL: url,
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     UPSTASH_REDIS_REST_URL: url,
@@ -60,6 +61,19 @@ test("admin API", async (t) => {
   const api = await listen(server);
   const me = (authorization?: string) => fetch(`${api}/api/admin/me`, {
     headers: authorization ? { authorization } : {},
+  });
+
+  await t.test("CORS rejects unknown origins without reflecting them", async () => {
+    for (const method of ["GET", "OPTIONS"]) {
+      const request = (origin: string) => fetch(api + "/api/health", { method, headers: { origin } });
+      const denied = await request("https://untrusted.example.test");
+      assert.equal(denied.status, 403);
+      assert.equal(denied.headers.get("access-control-allow-origin"), null);
+      assert.doesNotMatch(await denied.text(), /untrusted|stack/i);
+      const allowed = await request("https://shop.example.test");
+      assert.equal(allowed.status, method === "GET" ? 200 : 204);
+      assert.equal(allowed.headers.get("access-control-allow-origin"), "https://shop.example.test");
+    }
   });
 
   await t.test("invalid configuration disables only admin access", async () => {

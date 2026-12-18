@@ -235,26 +235,26 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
             {/* Brand Assurance Badges */}
             <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-6 border-t border-border-subtle/60 text-center">
               <div className="space-y-1">
-                <span className="block text-[9px] sm:text-[10px] tracking-[0.16em] uppercase font-sans font-medium text-brand-primary truncate">
+                <span className="block text-[9px] sm:text-[10px] tracking-[0.16em] uppercase font-sans font-medium text-brand-primary text-balance break-words">
                   Mindful Ritual
                 </span>
-                <span className="block text-[9px] sm:text-[10px] text-text-muted font-sans truncate">
+                <span className="block text-[9px] sm:text-[10px] text-text-muted font-sans text-balance break-words">
                   Considered formulation
                 </span>
               </div>
               <div className="space-y-1 border-x border-border-subtle/60 px-1">
-                <span className="block text-[9px] sm:text-[10px] tracking-[0.16em] uppercase font-sans font-medium text-brand-primary truncate">
+                <span className="block text-[9px] sm:text-[10px] tracking-[0.16em] uppercase font-sans font-medium text-brand-primary text-balance break-words">
                   Original Quality
                 </span>
-                <span className="block text-[9px] sm:text-[10px] text-text-muted font-sans truncate">
+                <span className="block text-[9px] sm:text-[10px] text-text-muted font-sans text-balance break-words">
                   The Origin standard
                 </span>
               </div>
               <div className="space-y-1">
-                <span className="block text-[9px] sm:text-[10px] tracking-[0.16em] uppercase font-sans font-medium text-brand-primary truncate">
+                <span className="block text-[9px] sm:text-[10px] tracking-[0.16em] uppercase font-sans font-medium text-brand-primary text-balance break-words">
                   Everyday Glow
                 </span>
-                <span className="block text-[9px] sm:text-[10px] text-text-muted font-sans truncate">
+                <span className="block text-[9px] sm:text-[10px] text-text-muted font-sans text-balance break-words">
                   Made for you
                 </span>
               </div>

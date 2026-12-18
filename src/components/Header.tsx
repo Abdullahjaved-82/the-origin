@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { NAV_ITEMS } from "@/data/products";
 import { Logo } from "@/components/Logo";
 import { useCart } from "@/context/CartContext";
@@ -14,6 +14,7 @@ function NavLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
+      aria-current={usePathname() === href ? "page" : undefined}
       className="nav-link-underline text-[11px] lg:text-[12.5px] tracking-[0.24em] font-medium text-text-secondary hover:text-brand-primary transition-colors duration-300 uppercase font-sans pb-0.5"
     >
       {label}
@@ -26,6 +27,9 @@ function NavLink({ href, label }: { href: string; label: string }) {
  * hide/reveal and refined interactions
  * ───────────────────────────────────────────────── */
 export function Header() {
+  const pathname = usePathname();
+  const drawer = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const { totalCount, isLoaded } = useCart();
 
@@ -67,9 +71,22 @@ export function Header() {
   // Lock body scroll when mobile menu drawer is open
   useEffect(() => {
     if (mobileMenuOpen) {
+      const dialog = drawer.current!;
+      const button = trigger.current;
+      const desktop = window.matchMedia("(min-width: 48rem)");
+      const closeOnDesktop = () => { if (desktop.matches) setMobileMenuOpen(false); };
+      desktop.addEventListener("change", closeOnDesktop);
+      const background = Array.from(dialog.parentElement!.children).filter(
+        (node): node is HTMLElement => node instanceof HTMLElement && node !== dialog && !node.inert
+      );
+      background.forEach(node => { node.inert = true; });
+      dialog.querySelector("button")?.focus();
       const originalOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
       return () => {
+        desktop.removeEventListener("change", closeOnDesktop);
+        background.forEach(node => { node.inert = false; });
+        button?.focus({ preventScroll: true });
         document.body.style.overflow = originalOverflow;
       };
     }
@@ -168,7 +185,7 @@ export function Header() {
     <>
       {/* 1. Top Announcement Bar: Scrolls away naturally with page flow */}
       <div className="w-full bg-brand-accent text-canvas text-center py-2.5 px-3 sm:px-4 z-40 relative">
-        <p className="text-[10px] sm:text-[11px] tracking-[0.3em] font-medium uppercase text-white/90 truncate font-sans">
+        <p className="text-[10px] sm:text-[11px] tracking-[0.3em] font-medium uppercase text-white truncate font-sans">
           Your Skin. Your Origin.
         </p>
       </div>
@@ -195,9 +212,10 @@ export function Header() {
 
             {/* Center: Desktop Navigation — editorial style with animated underlines */}
             <nav
-              className="hidden md:flex items-center gap-7 lg:gap-11"
-              aria-label="Primary Categories"
+              className="hidden md:flex items-center gap-4 lg:gap-9"
+              aria-label="Primary navigation"
             >
+              <NavLink href="/products" label="Catalogue" />
               {NAV_ITEMS.map((item) => (
                 <NavLink key={item.label} href={item.href} label={item.label} />
               ))}
@@ -352,7 +370,8 @@ export function Header() {
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="icon-btn-hover md:hidden w-10 h-10 rounded-full flex items-center justify-center text-text-secondary hover:text-brand-primary hover:bg-canvas-subtle/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
-                aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+                ref={trigger}
+                aria-label="Open navigation menu"
                 aria-expanded={mobileMenuOpen}
               >
                 <svg
@@ -445,7 +464,20 @@ export function Header() {
       {/* 4. Accessible Full Mobile Navigation Slide-Over Drawer */}
       {mobileMenuOpen && (
         <div
+          ref={drawer}
           className="fixed inset-0 z-50 md:hidden"
+          onKeyDown={(event) => {
+            if (event.key !== "Tab") return;
+            const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+              "a[href], button:enabled, input:enabled"
+            );
+            const first = controls[0];
+            const last = controls[controls.length - 1];
+            if (event.target === (event.shiftKey ? first : last)) {
+              event.preventDefault();
+              (event.shiftKey ? last : first).focus();
+            }
+          }}
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Navigation"
@@ -524,6 +556,7 @@ export function Header() {
               >
                 <Link
                   href="/"
+                  aria-current={pathname === "/" ? "page" : undefined}
                   onClick={() => setMobileMenuOpen(false)}
                   className="text-xs tracking-[0.22em] font-medium text-text-primary hover:text-brand-accent transition-colors py-3 uppercase border-b border-border-subtle/60 flex items-center justify-between"
                 >
@@ -535,6 +568,7 @@ export function Header() {
                   <Link
                     key={item.label}
                     href={item.href}
+                    aria-current={pathname === item.href ? "page" : undefined}
                     onClick={() => setMobileMenuOpen(false)}
                     className="text-xs tracking-[0.22em] font-medium text-text-primary hover:text-brand-accent transition-colors py-3 uppercase border-b border-border-subtle/60 flex items-center justify-between"
                   >
@@ -545,6 +579,7 @@ export function Header() {
 
                 <Link
                   href="/products"
+                  aria-current={pathname === "/products" ? "page" : undefined}
                   onClick={() => setMobileMenuOpen(false)}
                   className="text-xs tracking-[0.22em] font-medium text-text-primary hover:text-brand-accent transition-colors py-3 uppercase border-b border-border-subtle/60 flex items-center justify-between"
                 >
@@ -554,6 +589,7 @@ export function Header() {
 
                 <Link
                   href="/cart"
+                  aria-current={pathname === "/cart" ? "page" : undefined}
                   onClick={() => setMobileMenuOpen(false)}
                   className="text-xs tracking-[0.22em] font-medium text-brand-accent hover:text-brand-primary transition-colors py-3 uppercase flex items-center justify-between pt-4"
                 >
