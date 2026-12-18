@@ -3,6 +3,7 @@ import { formats, MAX_BYTES, uploadImage } from "../lib/imageUploads.js";
 import { adminGallery } from "../lib/gallery.js";
 import { z } from "zod";
 import { requireAdmin } from "../middleware/admin.js";
+import { orderAdminRouter } from "./orders.routes.js";
 import { AppError, asyncHandler } from "../middleware/error.js";
 import { invalidateProductCache } from "../lib/cache.js";
 import {
@@ -40,6 +41,7 @@ import {
 export const adminRouter: Router = Router();
 
 adminRouter.use(requireAdmin);
+adminRouter.use(orderAdminRouter);
 
 const readImage = raw({ type: () => true, limit: MAX_BYTES, inflate: false });
 adminRouter.post("/images", (req, res, next) => {

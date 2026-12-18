@@ -9,7 +9,8 @@ import { env } from "../config/env.js";
  *  - Supabase uses the publishable key and stays inside RLS for public reads.
  *  - This pool uses the least-privilege `origin_api` login from
  *    003_backend_access.sql, which is why it can write catalogue rows but
- *    cannot read orders, delete products, or set `stock` directly.
+ *    can read selected order fields after 006, but cannot delete products
+ *    or set `stock` directly.
  *
  * The pool is created lazily so the process starts (and the storefront works)
  * even when DATABASE_URL is absent. Nothing here is ever sent to a browser.

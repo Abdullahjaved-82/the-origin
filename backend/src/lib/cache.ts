@@ -1,5 +1,7 @@
 import { Redis } from "@upstash/redis";
-import { env } from "../config/env.js";
+import { env, isProduction } from "../config/env.js";
+import { createHash } from "node:crypto";
+import { AppError } from "../middleware/error.js";
 
 /**
  * Upstash Redis cache with a strict "fail open" policy for reads.
@@ -22,6 +24,34 @@ export const cacheKeys = {
 
 let client: Redis | null = null;
 let cacheEnabled = false;
+
+const localLimits = new Map<string, { count: number; until: number }>();
+
+/** One atomic, expiring counter shared across Railway replicas. Never store raw IPs or phones. */
+export async function checkoutLimit(scope: string, identity: string, maximum: number) {
+  const digest = createHash("sha256").update(identity).digest("hex");
+  const key = `${KEY_PREFIX}:checkout:${scope}:${digest}`;
+  let count: number;
+  if (!client && !isProduction) {
+    const now = Date.now();
+    for (const [id, entry] of localLimits) if (entry.until <= now) localLimits.delete(id);
+    const entry = localLimits.get(key) ?? { count: 0, until: now + 60_000 };
+    count = ++entry.count;
+    localLimits.set(key, entry);
+  } else {
+    try {
+      if (!client) throw new Error();
+      count = await client.eval<number[], number>(
+        "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n",
+        [key], []
+      );
+      if (!Number.isSafeInteger(count)) throw new Error();
+    } catch {
+      throw new AppError(503, "LIMIT_UNAVAILABLE", "Please try again in a minute.");
+    }
+  }
+  if (count > maximum) throw new AppError(429, "RATE_LIMIT", "Too many requests. Try again in a minute.");
+}
 
 /** True when an Upstash Redis client is configured and usable. */
 export function isCacheEnabled(): boolean {

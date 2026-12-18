@@ -5,6 +5,7 @@ import { corsOrigins, isProduction } from "./config/env.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { productsRouter } from "./routes/products.routes.js";
 import { adminRouter } from "./routes/admin.routes.js";
+import { checkoutRouter } from "./routes/orders.routes.js";
 import { AppError, errorHandler, notFoundHandler } from "./middleware/error.js";
 
 /**
@@ -37,7 +38,7 @@ export function createApp(): Express {
       if (corsOrigins.includes(origin)) return callback(null, true);
       return callback(new AppError(403, "ORIGIN_DENIED", "Origin not allowed."));
     },
-    methods: ["GET", "OPTIONS"],
+    methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: false,
     maxAge: 600,
@@ -51,6 +52,7 @@ export function createApp(): Express {
   // Routes
   app.use("/api", healthRouter);
   app.use("/api", productsRouter);
+  app.use("/api/checkout", checkoutRouter);
   app.use("/api/admin", adminRouter);
 
   // 404 then centralised error handling (must be last).

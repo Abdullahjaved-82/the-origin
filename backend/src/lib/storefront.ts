@@ -36,12 +36,7 @@ const checkoutItems = z.array(z.strictObject({
   quantity: z.number().int().positive().max(ORDER_LIMIT),
 })).min(1).max(100);
 
-/**
- * Read-only preflight for the future checkout handler. Never accept stored
- * prices or trust Redis. The final order transaction must still lock products,
- * recheck quantities and compute prices (004's place_cod_order).
- */
-export async function validateCheckoutItems(input: unknown) {
+export function normalizeCheckoutItems(input: unknown) {
   const parsed = checkoutItems.safeParse(input);
   if (!parsed.success) throw AppError.badRequest("Invalid shopping bag.");
 
@@ -51,6 +46,14 @@ export async function validateCheckoutItems(input: unknown) {
     if (total > ORDER_LIMIT) throw AppError.badRequest("Limit of 10 per product per order.");
     quantities.set(productId, total);
   }
+  return Array.from(quantities, ([productId, quantity]) => ({ productId, quantity }))
+    .sort((a, b) => a.productId.localeCompare(b.productId));
+}
+
+/** Preflight through storefront RLS. Placement rechecks stock and prices under row locks. */
+export async function verifyCheckoutBag(input: unknown) {
+  const items = normalizeCheckoutItems(input);
+  const quantities = new Map(items.map(i => [i.productId, i.quantity]));
   const { data, error } = await supabase.from(PRODUCTS_TABLE)
     .select(PRODUCT_COLUMNS).eq("is_available", true).in("id", [...quantities.keys()]);
   if (error) throw AppError.upstream("Unable to verify the shopping bag.");
@@ -78,5 +81,9 @@ export async function validateCheckoutItems(input: unknown) {
     [[...quantities.keys()], [...quantities.values()]]
   );
   if (!result?.sufficient) throw AppError.conflict("Insufficient stock.");
-  return lines;
+  return { items, lines };
+}
+
+export async function validateCheckoutItems(input: unknown) {
+  return (await verifyCheckoutBag(input)).lines;
 }

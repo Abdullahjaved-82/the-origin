@@ -2,7 +2,7 @@ import { config as loadEnv } from "dotenv";
 import { z } from "zod";
 
 // Load .env from the backend directory before validating anything.
-loadEnv();
+if (process.env.NODE_ENV !== "test") loadEnv();
 
 /**
  * Environment validation.
@@ -31,7 +31,7 @@ const envSchema = z.object({
   /**
    * Least-privilege Postgres login for the private `origin_store` schema.
    *
-   * Only the admin product/inventory routes use it, and only through the
+   * Checkout and admin routes use it through the
    * `origin_backend` group role created by 003_backend_access.sql. It is
    * optional so the public storefront keeps working without it; the admin
    * product routes report themselves unavailable until it is configured.

@@ -78,8 +78,13 @@ export function errorHandler(
     return;
   }
 
-  // Unexpected failure — log server-side, never leak internals to the client.
-  console.error("[error] Unhandled exception:", error);
+  // Parser errors may contain the submitted body, and pg errors may contain PII.
+  const status = (error as { status?: number })?.status;
+  if (status === 400 || status === 413 || status === 415) {
+    res.status(status).json({ error: { code: "BAD_REQUEST", message: "Invalid request body." } });
+    return;
+  }
+  console.error("[error] Unhandled request failure", (error as Error)?.name);
 
   res.status(500).json({
     error: {
