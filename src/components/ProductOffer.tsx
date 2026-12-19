@@ -1,3 +1,5 @@
+"use client";
+
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
 import { productMedia } from "@/data/products";
@@ -25,16 +27,16 @@ export function ProductImage({ product, ...props }: Omit<ImageProps, "src" | "al
 export function ProductPrice({ product }: { product: Product }) {
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2">
+      <span className="text-brand-primary">
+        {product.originalPrice !== null && <span className="sr-only">Sale price </span>}
+        Rs. {product.unitPrice.toLocaleString("en-PK")}
+      </span>
       {product.originalPrice !== null && (
         <del className="text-[0.85em] text-text-muted">
           <span className="sr-only">Original price </span>
           Rs. {product.originalPrice.toLocaleString("en-PK")}
         </del>
       )}
-      <span className="text-brand-primary">
-        {product.originalPrice !== null && <span className="sr-only">Sale price </span>}
-        Rs. {product.unitPrice.toLocaleString("en-PK")}
-      </span>
     </span>
   );
 }

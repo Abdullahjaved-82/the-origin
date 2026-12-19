@@ -1,59 +1,66 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Category } from "@/types";
+import type { Category } from "@/types";
+import { home } from "@/data/hero";
 
-interface CategoryHeaderProps {
-  category: Category;
-  totalProducts?: number;
+const introductions = {
+  skincare: "Simple essentials for mornings and evenings at the mirror.",
+  makeup: "A little colour, a little expression, entirely your own.",
+  haircare: "Everyday care for your hair, from wash day to the days in between.",
+  accessories: "The small tools that bring your daily ritual together.",
+};
+
+export function Breadcrumbs({ category, product = false }: { category: Category; product?: boolean }) {
+  return (
+    <nav className="shop-crumbs" aria-label="Breadcrumbs">
+      <Link href="/">Home</Link>
+      <span aria-hidden>/</span>
+      <Link href="/products">Shop All</Link>
+      <span aria-hidden>/</span>
+      {product ? (
+        <Link href={"/" + category.slug}>{category.name}</Link>
+      ) : (
+        <span aria-current="page">{category.name}</span>
+      )}
+    </nav>
+  );
 }
 
-export function CategoryHeader({ category, totalProducts }: CategoryHeaderProps) {
-  return (
-    <header className="w-full bg-canvas-subtle/50 border-b border-border-subtle/80 py-8 sm:py-16 px-3 sm:px-6 lg:px-12">
-      <div className="max-w-7xl mx-auto">
-        {/* Breadcrumb Navigation */}
-        <nav
-          aria-label="Breadcrumbs"
-          className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tracking-[0.2em] uppercase font-sans text-text-muted mb-4 sm:mb-6"
-        >
-          <Link
-            href="/"
-            className="hover:text-brand-accent transition-colors duration-200"
-          >
-            Home
-          </Link>
-          <span className="text-border">/</span>
-          <Link
-            href="/products"
-            className="hover:text-brand-accent transition-colors duration-200"
-          >
-            Catalogue
-          </Link>
-          <span className="text-border">/</span>
-          <span className="text-brand-primary font-medium">{category.name}</span>
-        </nav>
-
-        {/* Category Heading & Description */}
-        <div className="max-w-3xl space-y-3">
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-            <h1 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-normal text-brand-primary tracking-tight">
-              {category.name}
-            </h1>
-            {typeof totalProducts === "number" && (
-              <span className="bg-surface border border-border-subtle text-text-secondary text-[10px] sm:text-[11px] font-sans px-2.5 py-0.5 rounded-full font-medium">
-                {totalProducts} {totalProducts === 1 ? "Essential" : "Essentials"}
-              </span>
-            )}
-          </div>
-
-          <p className="font-serif italic text-sm sm:text-lg text-text-secondary font-light">
-            {category.tagline}
-          </p>
-
-          <p className="text-xs sm:text-base text-text-secondary/90 leading-relaxed font-sans pt-1">
-            {category.description}
-          </p>
+export function CategoryHeader({ category, empty }: { category?: Category; empty: boolean }) {
+  if (empty && category)
+    return (
+      <section className="coming-edit">
+        <div className="coming-photo">
+          <Image
+            fill
+            sizes="(max-width: 699px) 90vw, (max-width: 1100px) 46vw, 500px"
+            loading="eager"
+            src={home.categories[category.slug]}
+            alt=""
+          />
         </div>
-      </div>
+        <div>
+          <Breadcrumbs category={category} />
+          <p className="shop-eyebrow">Coming soon</p>
+          <h1>{category.name}</h1>
+          <p>{introductions[category.slug]}</p>
+          <Link className="shop-action" href="/products">
+            Explore Available Products
+          </Link>
+        </div>
+      </section>
+    );
+  return (
+    <header className="shop-heading">
+      {category && <Breadcrumbs category={category} />}
+      <h1>{category?.name ?? "Shop All"}</h1>
+      <p>
+        {empty
+          ? "Our collection is currently empty. Please check back soon."
+          : category
+            ? introductions[category.slug]
+            : "Everyday skincare and beauty, chosen for your ritual."}
+      </p>
     </header>
   );
 }

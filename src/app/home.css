@@ -20,7 +20,7 @@
 }
 .origin-home h2 { font-size: clamp(42px, 4.35vw, 74px); }
 .origin-home em { font-weight: 400; }
-.origin-home .folio, .essential-meta, .coming {
+.origin-home .folio, .coming {
   font-size: 11px;
   letter-spacing: .18em;
   text-transform: uppercase;
@@ -30,7 +30,7 @@
 .origin-home .folio { letter-spacing: .24em; font-size: 12px; }
 .home-title { margin-bottom: clamp(28px, 2.8vw, 48px); text-align: center; }
 .home-title p { color: var(--text-secondary); margin-top: 10px; }
-.ink-link, .shop-action {
+.ink-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -40,8 +40,6 @@
   letter-spacing: .012em;
   min-height: 46px;
   line-height: 1.35;
-}
-.ink-link {
   position: relative;
   cursor: pointer;
   padding-block: 8px;
@@ -62,23 +60,6 @@
   transition: transform .25s;
 }
 .ink-link:hover span { transform: translateX(3px); }
-.shop-action {
-  cursor: pointer;
-  padding: 15px clamp(20px,2.25vw,42px);
-  min-height: 52px;
-  color: var(--canvas);
-  background: #37452f;
-  transition: background .25s, transform .2s;
-}
-.shop-action:enabled:hover, a.shop-action:hover { background: #222d1d; }
-.shop-action:active:not(:disabled) { transform: translateY(1px); }
-.shop-action:disabled {
-  cursor: not-allowed;
-  background: #ebe8df;
-  color: #565a4d;
-  border: 1px solid #d7d4c9;
-}
-
 /* The landscape still life leaves the left half clear for type. */
 .origin-hero {
   position: relative;
@@ -124,9 +105,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 46px clamp(24px, 3vw, 46px);
 }
-.essential { display: flex; flex-direction: column; }
-.essential:only-child { grid-column: 1 / -1; width: min(100%,540px); margin: auto; }
-.essential-photo, .loading-pair::before, .loading-pair::after, .tile-photo, .ritual-photo {
+.essential-pair .essential:only-child { grid-column: 1 / -1; width: min(100%,540px); margin: auto; }
+.loading-pair::before, .loading-pair::after, .tile-photo, .ritual-photo {
   display: block;
   position: relative;
   overflow: hidden;
@@ -134,29 +114,19 @@
   aspect-ratio: 1 / 1.04;
 }
 .loading-pair::before, .loading-pair::after { content: ""; }
-.essential-photo img, .tile-photo img, .ritual-photo img {
+.tile-photo img, .ritual-photo img {
   transition: transform .75s cubic-bezier(.2,.65,.3,1), opacity .45s;
 }
-.essential-photo .alternate { opacity: 0; background: #ede7dc; }
 @media (hover: hover) {
-  .essential-photo:hover img, .category-tiles a:hover img, .ritual-photo:hover img { transform: scale(1.035); }
-  .essential-photo:hover .alternate { opacity: 1; }
+  .category-tiles a:hover img, .ritual-photo:hover img { transform: scale(1.035); }
   .category-tiles a:hover h3 span { transform: translate(2px,-2px); }
 }
-.essential-meta, .essential-info, .category-tiles h3 {
+.category-tiles h3 {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px 14px;
 }
-.essential-meta { margin-top: 22px; color: var(--text-secondary); }
-.essential-meta span:last-child { text-transform: none; letter-spacing: .01em; font-size: 13px; }
-.essential-info { align-items: center; margin: 3px 0 15px; flex-wrap: wrap; }
-.essential-info h3 { font-size: clamp(26px, 2.18vw, 36px); }
-.essential-info h3 a { display: inline-flex; align-items: center; min-height: 44px; }
-.essential-info h3 a:hover { text-decoration: underline 1px; text-underline-offset: 5px; }
-.essential-info > span { font-weight: 500; }
-.essential button { margin-top: auto; }
 .all-products { margin-top: 28px; text-align: center; }
 @media (scripting: none) {
   .loading-pair { display: none; }
@@ -230,7 +200,6 @@
 .origin-home .entered { animation: origin-enter .6s ease-out; }
 
 @media (min-width: 700px) and (max-width: 940px) {
-  .essential-info { display: grid; gap: 0; }
   .hero-copy { margin-left: 5%; }
   .hero-actions { gap: 16px; margin-top: 24px; }
   .hero-actions a { font-size: 13px; }
@@ -268,10 +237,6 @@
   .home-section { scroll-margin-top: 66px; }
   .home-title p { font-size: 14px; }
   .essential-pair { grid-template-columns: 1fr; gap: 36px; }
-  .essential-meta { margin-top: 15px; }
-  .essential-info { margin-bottom: 10px; gap: 0 10px; }
-  .essential-info h3 { font-size: clamp(24px,6.5vw,30px); }
-  .essential-info > span { font-size: 14px; }
   .all-products { margin-top: 20px; }
   .category-tiles { grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: 26px; }
   .category-tiles h3 { font-size: clamp(21px,6vw,29px); margin-top: 12px; gap: 4px; }

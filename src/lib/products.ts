@@ -9,7 +9,7 @@ const delivery = /^https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/[^\s?#
 function toProduct(row: unknown): Product {
   if (!row || typeof row !== "object") throw new Error("Invalid product");
   const { id, slug, name, description, category, price, originalPrice,
-    imageUrl, images, isAvailable, availability, maxQuantity } =
+    imageUrl, images, isAvailable, availability, maxQuantity, benefits, ingredients, usageInstructions } =
     row as Record<string, unknown>;
   if (
     typeof id !== "string" || !id ||
@@ -33,6 +33,11 @@ function toProduct(row: unknown): Product {
   return {
     id, slug, name, category,
     description: description ?? undefined,
+    benefits: Array.isArray(benefits)
+      ? benefits.filter((value): value is string => typeof value === "string" && !!value.trim())
+      : undefined,
+    ingredients: typeof ingredients === "string" ? ingredients.trim() : undefined,
+    usageInstructions: typeof usageInstructions === "string" ? usageInstructions.trim() : undefined,
     unitPrice: price,
     originalPrice: typeof originalPrice === "number" && Number.isFinite(originalPrice)
       && originalPrice > price ? originalPrice : null,

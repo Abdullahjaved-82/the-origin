@@ -37,6 +37,9 @@ export interface Product {
   isLaunchProduct?: boolean;
   volume?: string;
   description?: string;
+  benefits?: string[];
+  ingredients?: string;
+  usageInstructions?: string;
 }
 
 export interface ProductQueryOptions {

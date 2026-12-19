@@ -50,18 +50,30 @@ try {
     await (await find('[aria-label="Clear search"]')).sendKeys(Key.ENTER);
     for (const reset of [false, true]) {
       if (reset) {
+        await (await find('button[aria-haspopup="dialog"]')).sendKeys(Key.ENTER);
         await (await find('[aria-label="Search essentials"]')).sendKeys("zzz-no-match");
-        const button = await driver.wait(until.elementLocated(By.xpath("//button[normalize-space()='Reset Filters']")), 5000);
+        await (await find("dialog[open] .shop-action")).sendKeys(Key.ENTER);
+        await find(".shop-message h3");
+        assert.equal(await js('document.querySelectorAll("main article").length'), 0);
+        const button = await find(".shop-message button");
+        assert.equal(await button.getText(), "Clear Filters");
         await button.sendKeys(Key.ENTER);
       }
+      await driver.wait(async () => new URL(await driver.getCurrentUrl()).search === "?keep=yes", 5000);
       assert.equal(new URL(await driver.getCurrentUrl()).search, "?keep=yes");
       await driver.navigate().refresh();
+      await (await find('button[aria-haspopup="dialog"]')).sendKeys(Key.ENTER);
       assert.equal(await (await find('[aria-label="Search essentials"]')).getAttribute("value"), "");
+      await driver.actions().sendKeys(Key.ESCAPE).perform();
+      await driver.wait(() => js('!document.querySelector("dialog[open]")'), 3000);
       await find("main article");
     }
     await visit("/products/daily-hydration-moisturizer");
-    const badge = await driver.wait(until.elementLocated(By.xpath("//span[normalize-space()='Original Quality']")), 15000);
-    assert.ok(await driver.executeScript("return [...arguments[0].parentElement.parentElement.querySelectorAll('span')].every(s=>s.scrollWidth<=s.clientWidth && s.scrollHeight<=s.clientHeight)", badge));
+    const assurance = await find(".order-info");
+    assert.match(await assurance.getText(), /Track your order/);
+    assert.ok(await driver.executeScript("return [...arguments[0].querySelectorAll('span')].every(s=>s.scrollWidth<=s.clientWidth && s.scrollHeight<=s.clientHeight)", assurance));
+    assert.ok(await js("document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
+    assert.ok(await js("[...document.querySelectorAll('.product-copy button,.product-copy summary,.order-info')].every(s=>s.scrollWidth<=s.clientWidth && s.scrollHeight<=s.clientHeight)"));
     console.log(width, "passed");
   }
 } finally {

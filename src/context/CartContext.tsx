@@ -40,13 +40,14 @@ function getServerSnapshot(): string {
   return "[]";
 }
 
-function writeStorage(items: CartItem[]) {
-  if (typeof window === "undefined") return;
+function writeStorage(items: CartItem[]): boolean {
+  if (typeof window === "undefined") return false;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     window.dispatchEvent(new Event(CART_UPDATE_EVENT));
+    return true;
   } catch {
-    // Graceful storage quota fallback
+    return false;
   }
 }
 
@@ -115,10 +116,11 @@ export function CartProvider({ children, products }: { children: React.ReactNode
         currentItems.push({ productId: product.id, quantity });
       }
 
-      writeStorage(currentItems);
-      return true;
+      // A change in another tab must never be overwritten by a stale Buy Now click.
+      if (getSnapshot() !== rawCartString) return false;
+      return writeStorage(currentItems);
     },
-    [items, products]
+    [items, products, rawCartString]
   );
 
   // Update quantity (strictly enforcing quantity >= 1; removal is handled by removeItem)

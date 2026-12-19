@@ -77,10 +77,10 @@ for (const width of [1440, 390]) {
     });
     await driver.executeScript("localStorage.removeItem('the_origin_cart')");
     await driver.get(base + "/products/daily-hydration-moisturizer");
-    const add = await driver.wait(
-      until.elementLocated(By.xpath("//main//button[contains(.,'Add to Bag')]")),
-      15000,
-    );
+    // Streaming can attach the product before it is visible or the bag has hydrated.
+    const add = await element("main .purchase-row button.shop-action");
+    await driver.wait(until.elementIsEnabled(add), 15000);
+    assert.equal(await add.getText(), "Add to Bag");
     await driver.executeScript("arguments[0].scrollIntoView({block:'center',behavior:'instant'})", add);
     await add.click();
     await text(/Added to your shopping bag/i);

@@ -150,7 +150,7 @@ test("2. Category navigation and full catalogue page display real products", asy
   await driver.get(`${BASE_URL}/products`);
   await waitPageReady();
   const catHeading = await waitVisible(By.css("main h1"));
-  await driver.wait(until.elementTextContains(catHeading, "The Catalogue"), WAIT_MS);
+  await driver.wait(until.elementTextIs(catHeading, "Shop All"), WAIT_MS);
 
   await driver.wait(async () => (await visibleCount("main article")) === 2, WAIT_MS);
 });
@@ -164,7 +164,8 @@ test("3. Product detail page displays details, breadcrumbs, and related links", 
 
   const breadcrumb = await waitVisible(By.css('nav[aria-label="Breadcrumbs"]'));
   // getText() joins the crumb links with newlines, so match across them.
-  assert.match(await breadcrumb.getText(), /HOME[\s\S]*CATALOGUE[\s\S]*SKINCARE/i);
+  assert.match(await breadcrumb.getText(), /HOME[\s\S]*SHOP ALL[\s\S]*SKINCARE/i);
+  assert.equal(await visibleCount('nav[aria-label="Breadcrumbs"] a[href="/skincare"]'), 1);
 
   const mainText = await driver.findElement(By.css("main")).getText();
   assert.match(mainText, /Rs\. 1,250/);
@@ -206,14 +207,14 @@ test("4. Header search routes to filtered catalogue and in-page search updates r
   await driver.wait(until.urlContains("/products?search=glow"), WAIT_MS);
   await waitPageReady();
   const listHeading = await waitVisible(By.css("main h1"));
-  await driver.wait(until.elementTextContains(listHeading, "The Catalogue"), WAIT_MS);
+  await driver.wait(until.elementTextIs(listHeading, "Shop All"), WAIT_MS);
 
   await driver.wait(async () => (await visibleCount("main article")) === 1, WAIT_MS);
   const firstCard = await waitVisible(By.css("main article"));
   assert.match(await firstCard.getText(), /Natural Glow BB Cream/);
   await saveShot("selenium_browser_02_search_glow.png");
 
-  // Clear inside the listing input and confirm both items return.
+  // Clear the active search and confirm both items return.
   const clearBtn = await waitVisible(By.css('button[aria-label="Clear search"]'));
   await clearBtn.click();
   await driver.wait(async () => (await visibleCount("main article")) === 2, WAIT_MS);
@@ -242,12 +243,18 @@ test("5. Catalogue sorting and availability filter update displayed products", a
   }, WAIT_MS);
 
   // First verify the unavailable BB cream is present, then exclude it with the stock filter.
+  const filter = await waitVisible(By.css('.shop-toolbar button[aria-haspopup="dialog"]'));
+  await filter.click();
   const search = await waitVisible(By.css('input[aria-label="Search essentials"]'));
   await search.sendKeys("Natural Glow BB Cream");
+  await (await waitVisible(By.css("dialog[open] .shop-action"))).click();
   await driver.wait(async () => (await visibleCount("main article")) === 1, WAIT_MS);
   assert.match(await (await waitVisible(By.css("main article"))).getText(), /Natural Glow BB Cream/);
-  const inStockBtn = await waitVisible(By.xpath('//button[normalize-space()="In stock"]'));
+  await filter.click();
+  const inStockBtn = await waitVisible(By.css('dialog[open] input[value="available"]'));
   await inStockBtn.click();
+  assert.equal(await inStockBtn.isSelected(), true);
+  await (await waitVisible(By.css("dialog[open] .shop-action"))).click();
   const emptyMsg = await waitVisible(By.xpath('//h3[normalize-space()="No essentials found"]'));
   assert.ok(await emptyMsg.isDisplayed());
 
@@ -271,7 +278,7 @@ test("6. Cart empty state and unavailable-product purchase guard work properly",
   await driver.wait(until.urlMatches(/\/products$/), WAIT_MS);
   await waitPageReady();
 
-  // The BB cream is currently the unavailable launch product.
+  // The two-product regression fixture keeps the BB cream unavailable.
   await driver.get(`${BASE_URL}/products/natural-glow-bb-cream`);
   await waitPageReady();
   const actionBtn = await waitVisible(
