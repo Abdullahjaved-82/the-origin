@@ -1,0 +1,120 @@
+/*
+ * Homepage first-visit splash.
+ * Hidden by default so no-JS, reduced-motion and ineligible visits never see it.
+ * The inline gate script opts the document in before the first paint.
+ */
+.origin-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
+  background: var(--canvas);
+  color: var(--brand-primary);
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-origin-splash="play"] .origin-splash {
+  display: grid;
+  animation: splash-overlay 1400ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.origin-splash__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+/* Official logo scaled for the intro without altering its artwork. */
+.origin-splash .splash-logo {
+  gap: clamp(16px, 3.2vw, 24px);
+  transition: none;
+}
+
+.origin-splash .splash-logo > div:first-child {
+  width: clamp(76px, 18vw, 108px);
+  height: auto;
+  aspect-ratio: 100 / 120;
+  transition: none;
+  animation: splash-monogram 400ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.origin-splash .splash-logo > div:first-child svg {
+  display: block;
+}
+
+.origin-splash .splash-logo > div:last-child {
+  align-items: center;
+}
+
+.origin-splash .splash-logo > div:last-child > span {
+  --splash-tracking: 0.3em;
+  /* Offsets the trailing letter-space so the wordmark stays optically centred. */
+  padding-left: var(--splash-tracking);
+  animation: splash-wordmark 450ms cubic-bezier(0.22, 0.61, 0.36, 1) 300ms both;
+}
+
+.origin-splash .splash-logo > div:last-child > span:first-child {
+  --splash-tracking: 0.28em;
+  font-size: clamp(12px, 1.5vw, 15px);
+  letter-spacing: 0.28em;
+}
+
+.origin-splash .splash-logo > div:last-child > span:nth-child(2) {
+  margin-top: 0.04em;
+  font-size: clamp(30px, 5.4vw, 48px);
+  letter-spacing: 0.3em;
+}
+
+.origin-splash .splash-tagline {
+  margin-top: clamp(14px, 2.4vw, 22px);
+  padding-left: 0.04em;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(17px, 2.2vw, 23px);
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: var(--brand-accent);
+  animation: splash-tagline 400ms cubic-bezier(0.22, 0.61, 0.36, 1) 600ms both;
+}
+
+@keyframes splash-overlay {
+  0%, 71.4% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes splash-monogram {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes splash-wordmark {
+  from { opacity: 0; letter-spacing: 0.12em; }
+  to { opacity: 1; letter-spacing: var(--splash-tracking); }
+}
+
+@keyframes splash-tagline {
+  from { opacity: 0; letter-spacing: 0.02em; }
+  to { opacity: 1; letter-spacing: 0.04em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-origin-splash="play"] .origin-splash {
+    display: none;
+    animation: none;
+  }
+  .origin-splash * {
+    animation: none !important;
+  }
+}

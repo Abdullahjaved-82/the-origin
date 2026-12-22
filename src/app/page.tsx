@@ -15,6 +15,7 @@ import {
   ShoppingBenefits,
 } from "@/components/home/Editorial";
 import { Reveals } from "@/components/home/Reveals";
+import { SplashGate } from "@/components/SplashGate";
 import "./home.css";
 
 // Both streamed regions read the same snapshot. A failed request must never
@@ -71,6 +72,7 @@ async function Collection() {
 export default function Home() {
   return (
     <>
+      <SplashGate />
       <Header
         bag={
           <Suspense fallback={<Bag />}>
