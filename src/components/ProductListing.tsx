@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { resolveListing } from "@/lib/listing";
 import { useRef, type FormEvent } from "react";
 import { CATEGORIES } from "@/data/categories";
 import type { CategorySlug, Product } from "@/types";
@@ -18,17 +19,6 @@ const availability = [
   ["available", "In stock"],
   ["unavailable", "Unavailable"],
 ] as const;
-const pageSize = 12;
-
-function updateQuery(changes: Record<string, string>) {
-  const url = new URL(window.location.href);
-  url.searchParams.delete("page");
-  for (const [key, value] of Object.entries(changes)) {
-    if (value) url.searchParams.set(key, value);
-    else url.searchParams.delete(key);
-  }
-  if (url.href !== location.href) window.history.pushState(null, "", url);
-}
 
 function Mark({ close = false }: { close?: boolean }) {
   return (
@@ -55,39 +45,26 @@ export function ProductListing({
   category?: CategorySlug;
 }) {
   const params = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const results = useRef<HTMLDivElement>(null);
-  const search = params.get("search")?.trim() ?? "";
-  const query = search.toLowerCase();
-  const [status, statusLabel] =
-    availability.find(([value]) => value === params.get("availability")) ?? availability[0];
-  const [sort] = sortOptions.find(([value]) => value === params.get("sort")) ?? sortOptions[0];
-  const filtered = products.filter(
-    (p) =>
-      (!status || status === p.status) &&
-      (!query ||
-        [p.name, p.category, p.description].some((value) => value?.toLowerCase().includes(query))),
-  );
-  filtered.sort((a, b) => {
-    switch (sort) {
-      case "name-asc":
-        return a.name.localeCompare(b.name);
-      case "price-asc":
-        return a.unitPrice - b.unitPrice;
-      case "price-desc":
-        return b.unitPrice - a.unitPrice;
-      default:
-        return Number(!!b.isLaunchProduct) - Number(!!a.isLaunchProduct);
-    }
-  });
-  const pages = Math.ceil(filtered.length / pageSize);
-  const page = Math.max(1, Math.min(pages, Math.trunc(Number(params.get("page"))) || 1));
-  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const { search, status, sort, filtered, pages, page, visible } = resolveListing(products, params);
+  const statusLabel = availability.find(([value]) => value === status)?.[1];
   const hasFilters = !!(search || status);
   const canFilter = products.length > 1 || hasFilters || !!category;
-  const categoryQuery = new URLSearchParams(params);
-  categoryQuery.delete("page");
-  const suffix = categoryQuery.size ? "?" + categoryQuery : "";
+  function queryString(changes: Record<string, string>) {
+    const next = new URLSearchParams();
+    const values = { search, availability: status, sort: sort === "featured" ? "" : sort, ...changes };
+    for (const [key, value] of Object.entries(values)) {
+      if (value) next.set(key, value);
+    }
+    return next.size ? "?" + next : "";
+  }
+  const suffix = queryString({});
+  function updateQuery(changes: Record<string, string>) {
+    router.push(pathname + queryString(changes), { scroll: false });
+  }
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,8 +79,7 @@ export function ProductListing({
     updateQuery({ search: "", availability: "" });
     dialog.current?.close();
   }
-  function goTo(n: number) {
-    updateQuery({ page: n === 1 ? "" : String(n) });
+  function focusResults() {
     results.current?.focus({ preventScroll: true });
     results.current?.scrollIntoView({ block: "start" });
   }
@@ -207,15 +183,17 @@ export function ProductListing({
         )}
         {pages > 1 && (
           <nav className="shop-pagination" aria-label="Pagination">
-            <button onClick={() => goTo(page - 1)} disabled={page === 1}>
-              Previous
-            </button>
+            {page === 1 ? <button disabled>Previous</button> : (
+              <Link rel="prev" href={pathname + queryString({ page: page === 2 ? "" : String(page - 1) })}
+                scroll={false} onNavigate={focusResults}>Previous</Link>
+            )}
             <span>
               {page} / {pages}
             </span>
-            <button onClick={() => goTo(page + 1)} disabled={page === pages}>
-              Next
-            </button>
+            {page === pages ? <button disabled>Next</button> : (
+              <Link rel="next" href={pathname + queryString({ page: String(page + 1) })}
+                scroll={false} onNavigate={focusResults}>Next</Link>
+            )}
           </nav>
         )}
       </div>

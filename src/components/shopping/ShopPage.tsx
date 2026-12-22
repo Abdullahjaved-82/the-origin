@@ -4,7 +4,9 @@ import { Bag, Header as Placeholder } from "../Header";
 import { Header, Footer as CategoryFooter } from "../WebsiteChrome";
 import { CategoryHeader } from "../CategoryHeader";
 import { ProductListing } from "../ProductListing";
-import { getProducts } from "@/lib/products";
+import { collectionView } from "@/lib/collectionSeo";
+import type { ListingQuery } from "@/lib/listing";
+import { CollectionData } from "../StructuredData";
 import type { Category } from "@/types";
 import "./shop.css";
 
@@ -45,12 +47,15 @@ export function ShopPage({ children, detail = false }: { children: ReactNode; de
   );
 }
 
-export async function Collection({ category }: { category?: Category }) {
-  const catalogue = await getProducts();
-  const products = category ? catalogue.filter((item) => item.category === category.slug) : catalogue;
+export async function Collection({ category, searchParams }: {
+  category?: Category;
+  searchParams: Promise<ListingQuery>;
+}) {
+  const { products, visible } = await collectionView(searchParams, category);
   return (
     <>
       <CategoryHeader category={category} empty={!products.length} />
+      {visible.length > 0 && <CollectionData category={category} products={visible} />}
       {products.length > 0 && <ProductListing products={products} category={category?.slug} />}
     </>
   );

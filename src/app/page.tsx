@@ -18,7 +18,17 @@ import {
 } from "@/components/home/Editorial";
 import { Reveals } from "@/components/home/Reveals";
 import { SplashGate } from "@/components/SplashGate";
+import { StoreData } from "@/components/StructuredData";
+import { pageMetadata, siteDescription, siteTitle } from "@/lib/seo";
 import "./home.css";
+
+export async function generateMetadata() {
+  const { content: { hero } } = await getWebsite();
+  return pageMetadata({
+    path: "/", title: siteTitle, description: siteDescription,
+    image: { src: hero.desktop || home.hero.desktop, alt: hero.alt },
+  });
+}
 
 // Both streamed regions read the same snapshot. A failed request must never
 // reconcile a saved bag against an empty catalogue or mark a category empty.
@@ -74,6 +84,7 @@ async function Editorial() {
   return (
     <>
       <Hero content={content} />
+      <StoreData content={content} />
       <Suspense
         fallback={content.featured.enabled ? <FeaturedProducts copy={content.featured} /> : null}
       >

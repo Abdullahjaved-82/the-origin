@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
+import { siteDescription, siteTitle, siteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -16,9 +17,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "The Origin | Skincare Essentials",
-  description:
-    "A ritual that starts with you. Thoughtfully chosen skincare essentials for your everyday glow.",
+  metadataBase: new URL(siteUrl),
+  title: siteTitle,
+  description: siteDescription,
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
@@ -36,7 +37,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${cormorant.variable} ${inter.variable}`}>
+    <html lang="en-PK" data-scroll-behavior="smooth" suppressHydrationWarning className={`${cormorant.variable} ${inter.variable}`}>
       <body className="antialiased bg-canvas text-brand-primary min-h-screen">
         {children}
       </body>

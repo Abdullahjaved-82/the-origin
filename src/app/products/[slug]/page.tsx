@@ -5,18 +5,22 @@ import { ProductDetail } from "@/components/ProductDetail";
 import { ShopPage } from "@/components/shopping/ShopPage";
 import { ProductChat } from "@/components/WebsiteChrome";
 import { getProductBySlug, getProducts } from "@/lib/products";
+import { pageMetadata, productPhotos } from "@/lib/seo";
+import { ProductData } from "@/components/StructuredData";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductBySlug((await params).slug);
-  if (!product) return { title: "Essential Not Found | The Origin" };
-  return {
-    title: `${product.name} | The Origin Skincare Essentials`,
-    description:
-      product.description ||
-      "Thoughtfully chosen essentials for your everyday glow. Because you matter.",
-  };
+  if (!product) notFound();
+  const price = product.unitPrice.toLocaleString("en-PK");
+  return pageMetadata({
+    path: "/products/" + product.slug,
+    title: product.name + " in Pakistan",
+    description: `${product.name} — Rs. ${price}. ${product.description?.trim() ||
+      "View product photos, current availability and delivery options for Pakistan."}`,
+    image: productPhotos(product)[0],
+  });
 }
 
 async function Details({ params }: Props) {
@@ -29,6 +33,7 @@ async function Details({ params }: Props) {
   return (
     <>
       <ProductDetail key={product.id} product={product} relatedProducts={related} />
+      <ProductData product={product} />
       <Suspense fallback={null}>
         <ProductChat product={{ name: product.name, slug: product.slug }} />
       </Suspense>

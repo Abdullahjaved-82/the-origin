@@ -1,16 +1,17 @@
-import type { Metadata } from "next";
+import { collectionMetadata } from "@/lib/collectionSeo";
+import type { ListingQuery } from "@/lib/listing";
 import { ShopPage, Collection } from "@/components/shopping/ShopPage";
 
-export const metadata: Metadata = {
-  title: "Complete Catalogue | The Origin",
-  description:
-    "Explore the complete collection of thoughtfully chosen essentials across skincare, haircare, makeup, and accessories.",
-};
+type Props = { searchParams: Promise<ListingQuery> };
 
-export default function ProductsPage() {
+export function generateMetadata({ searchParams }: Props) {
+  return collectionMetadata(searchParams);
+}
+
+export default function ProductsPage({ searchParams }: Props) {
   return (
     <ShopPage>
-      <Collection />
+      <Collection searchParams={searchParams} />
     </ShopPage>
   );
 }

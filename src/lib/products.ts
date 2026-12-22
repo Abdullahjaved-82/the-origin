@@ -26,7 +26,7 @@ function toProduct(row: unknown): Product {
   const remote = imageUrl && delivery.test(imageUrl) ? imageUrl : null;
   const gallery = Array.isArray(images) ? images.flatMap(image =>
     typeof image?.url === "string" && delivery.test(image.url) && typeof image.alt === "string"
-      ? [{ src: image.url as string, alt: image.alt as string }] : []
+      ? [{ src: image.url as string, alt: image.alt.trim() ? image.alt as string : name }] : []
   ) : [];
   // A legacy or incomplete response must never enable purchases.
   const available = isAvailable && availability === "available" && maxQuantity === 10;

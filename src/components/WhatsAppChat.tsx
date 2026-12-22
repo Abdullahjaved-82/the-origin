@@ -1,13 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { canonical } from "@/lib/seo";
 import { normalizeContactPhone } from "@/lib/contactPhone";
 import "./whatsapp-chat.css";
 
 const greeting = "Assalamualaikum! I would like to know more about The Origin products.";
-const subscribe = () => () => {};
-const browserOrigin = () => window.location.origin;
-const serverOrigin = () => "";
 
 export function WhatsAppChat({
   phone,
@@ -16,12 +13,11 @@ export function WhatsAppChat({
   phone: string;
   product?: { name: string; slug: string };
 }) {
-  const origin = useSyncExternalStore(subscribe, browserOrigin, serverOrigin);
   const number = normalizeContactPhone(phone);
-  if (!number || (product && !origin)) return null;
+  if (!number) return null;
 
   const message = product
-    ? `Assalamualaikum! I would like to know more about ${product.name} from The Origin. ${new URL("/products/" + encodeURIComponent(product.slug), origin).href}`
+    ? `Assalamualaikum! I would like to know more about ${product.name} from The Origin. ${canonical("/products/" + encodeURIComponent(product.slug))}`
     : greeting;
 
   return (

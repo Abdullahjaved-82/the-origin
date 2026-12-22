@@ -6,6 +6,7 @@ import "./bag.css";
 
 export const metadata = {
   title: "Shopping Bag | The Origin",
+  robots: { index: false, follow: false },
   description: "Review your selected skincare essentials and proceed with your order.",
 };
 

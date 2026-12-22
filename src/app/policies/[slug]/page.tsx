@@ -1,15 +1,19 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getPolicy } from "@/lib/publicWebsite";
+import { pageMetadata } from "@/lib/seo";
 import { Header, Footer } from "@/components/WebsiteChrome";
 import { Bag } from "@/components/Header";
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props) {
   const policy = await getPolicy((await params).slug);
-  return policy
-    ? { title: policy.title + " | The Origin" }
-    : { robots: { index: false, follow: false } };
+  if (!policy) notFound();
+  return pageMetadata({
+    path: "/policies/" + policy.slug,
+    title: policy.title,
+    description: policy.body,
+  });
 }
 async function Policy({ params }: Props) {
   const policy = await getPolicy((await params).slug);

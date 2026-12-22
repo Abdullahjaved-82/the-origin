@@ -3,6 +3,8 @@ import { Storefront } from "@/components/Storefront";
 import Link from "next/link";
 import { Header, Footer as CategoryFooter } from "@/components/WebsiteChrome";
 
+export const metadata = { title: "Page Not Found | The Origin" };
+
 export default function NotFound() {
   return (
     <Suspense fallback={<p>Page Not Found</p>}>

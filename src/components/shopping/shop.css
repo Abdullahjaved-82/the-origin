@@ -80,7 +80,7 @@
 .shop-toolbar { min-height: 62px; font-size: 14px; }
 .catalogue:has(.shop-grid[data-columns="2"]) { max-width: 920px; margin-inline: auto; }
 .catalogue:has(.shop-grid[data-columns="3"]) { max-width: 1160px; margin-inline: auto; }
-.shop-toolbar button, .shop-sort, .shop-applied button, .shop-pagination button, .shop-filters button {
+.shop-toolbar button, .shop-sort, .shop-applied button, .shop-pagination :is(button, a), .shop-filters button {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
