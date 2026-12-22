@@ -19,13 +19,16 @@ import {
 import { Reveals } from "@/components/home/Reveals";
 import { SplashGate } from "@/components/SplashGate";
 import { StoreData } from "@/components/StructuredData";
-import { pageMetadata, siteDescription, siteTitle } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
 import "./home.css";
 
 export async function generateMetadata() {
   const { content: { hero } } = await getWebsite();
   return pageMetadata({
-    path: "/", title: siteTitle, description: siteDescription,
+    path: "/",
+    title: "The Origin | Skincare & Makeup in Pakistan",
+    description:
+      "Shop The Origin skincare and makeup in Pakistan. Discover Daily Hydration Moisturizer and Natural Glow BB Cream with cash on delivery.",
     image: { src: hero.desktop || home.hero.desktop, alt: hero.alt },
   });
 }
