@@ -25,6 +25,10 @@ The checkout uses an anonymous UUID per attempt and a separate cryptographically
 
 Before shipment, cancellation restores all items. After shipment, record a return only when all items have been received and can be restocked. Delivery confirms cash collection. For a paid return, confirm the refund separately once funds have actually been returned. These actions record payment states only and do not transfer funds. The database serializes transitions and records an immutable event for each change.
 
+## Website content
+
+After 006, follow the [website settings rollout and recovery guide](WEBSITE_SETTINGS.md). Run **007_website_settings.sql** once as the schema owner, then **verify_007_website_settings.sql** before releasing the backend and storefront. The editor is at `/admin/settings/website`. The existing announcement is used until the first explicit save. Policies remain private until published.
+
 ## Image lifecycle
 
 Upload up to eight still JPEG, PNG or WebP images per product. Each file has a 4 MiB, 24 megapixel and 10,000 pixel per side limit. Express re-encodes to WebP at up to 2,400 pixels per side. Saving attaches uploads, orders the gallery and sets the cover in one transaction. Existing external covers stay in place until replaced or removed. Their remote assets are never deleted.
@@ -37,10 +41,10 @@ Run tests/foundation.sql using psql against a fresh, disposable loopback databas
 
 tests/backend_access.sql runs independently on a fresh disposable database and applies 001, 003, 004 and 005, creates a throwaway `origin_api` login, and asserts the least-privilege boundary from that login's point of view: catalogue read and write work, direct `stock` writes are denied, order tables are denied, checkout is not executable, and the storefront still reads both launch products. Drop the login and group role between runs, since roles are cluster-wide.
 
-For database integration tests, apply 006 and verify_checkout.sql to the fresh disposable TLS database from tests/backend_access.sql. Set `SUPABASE_DB_CA_CERT` to its test CA PEM when needed. Run from backend with NODE_ENV=test.
+For database integration tests, apply 006, verify_checkout.sql, 007 and verify_007_website_settings.sql in that order to the fresh disposable TLS database from tests/backend_access.sql. Set `SUPABASE_DB_CA_CERT` to its test CA PEM when needed. Run from backend with NODE_ENV=test.
 
     TEST_DATABASE_URL=postgresql://origin_api:<secret>@127.0.0.1:5432/origin_foundation_test?sslmode=verify-full npm test
 
-This exercises the product and order lifecycles and leaves synthetic data only in the disposable database. Without the URL the database tests are skipped. Never point it at a real project.
+This exercises products, orders, website content and image ownership. The tests write synthetic settings, including a disabled announcement and modified homepage. Use a fresh migrated fixture for browser tests that assert the original storefront copy. Without the URL the database tests are skipped. Never point it at a real project.
 
 For browser tests build the backend and run `node backend/test/browser-fixture.mjs` with the same test database and CA. It binds loopback ports 3301 and 3302 for Express and simulated Supabase. Build and start Next on 127.0.0.1 port 3300 with NEXT_PUBLIC_API_URL=http://127.0.0.1:3301, NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3302 and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local-test. Set BASE_URL=http://127.0.0.1:3300 and API_URL=http://127.0.0.1:3301. Run the existing Selenium suite first while both launch fixtures are uncounted. Then open stock on the synthetic daily-hydration-moisturizer via adjust_stock with at least two units, a test actor UUID and opening=true. From selenium-tests run `node --import tsx --test tests/checkout.selenium.test.ts`. It sets fixture-only delivery rates and places two orders. Stop the test services and retire the disposable database after testing.

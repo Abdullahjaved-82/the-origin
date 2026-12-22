@@ -1,4 +1,5 @@
 import express, { type Express } from "express";
+import {publicWebsite} from "./routes/website.routes.js";
 import helmet from "helmet";
 import cors, { type CorsOptions } from "cors";
 import { corsOrigins, isProduction } from "./config/env.js";
@@ -53,6 +54,7 @@ export function createApp(): Express {
   app.use("/api", healthRouter);
   app.use("/api", productsRouter);
   app.use("/api/checkout", checkoutRouter);
+  app.use("/api/website",publicWebsite);
   app.use("/api/admin", adminRouter);
 
   // 404 then centralised error handling (must be last).

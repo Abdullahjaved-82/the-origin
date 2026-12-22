@@ -1,4 +1,5 @@
 import { Router, raw, type Request, type Response } from "express";
+import {adminWebsite} from "./website.routes.js";
 import { formats, MAX_BYTES, uploadImage } from "../lib/imageUploads.js";
 import { adminGallery } from "../lib/gallery.js";
 import { z } from "zod";
@@ -42,9 +43,10 @@ export const adminRouter: Router = Router();
 
 adminRouter.use(requireAdmin);
 adminRouter.use(orderAdminRouter);
+adminRouter.use("/website",adminWebsite);
 
 const readImage = raw({ type: () => true, limit: MAX_BYTES, inflate: false });
-adminRouter.post("/images", (req, res, next) => {
+adminRouter.post(["/images","/website/images"], (req, res, next) => {
   if (!formats.has(req.get("content-type") ?? "")) {
     return next(new AppError(415, "IMAGE_TYPE", "Choose a JPEG, PNG or WebP image."));
   }
@@ -55,7 +57,7 @@ adminRouter.post("/images", (req, res, next) => {
   });
 }, asyncHandler(async (req, res) => {
   assertDatabaseConfigured();
-  const image = await uploadImage(req.body, req.get("content-type")!);
+  const image = await uploadImage(req.body, req.get("content-type")!, req.path.toLowerCase().startsWith("/website/"));
   res.status(201).json({ data: image });
 }));
 

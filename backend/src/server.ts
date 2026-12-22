@@ -22,6 +22,7 @@ function start(): void {
   const app = createApp();
   const cleanup = setInterval(() => {
     if (isDatabaseConfigured()) {
+      void cleanImages(true).catch(() => console.warn("[images] Website cleanup postponed."));
       void cleanImages().catch(() => console.warn("[images] Cleanup postponed."));
     }
   }, 5 * 60_000).unref();

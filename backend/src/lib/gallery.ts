@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import { AppError } from "../middleware/error.js";
-import { isDatabaseConfigured, query } from "./db.js";
+import { isDatabaseConfigured, query, queryOne } from "./db.js";
 import { isCloudinaryImage, type GalleryInput } from "./productInput.js";
 
 interface ImageRow { id: string; url: string; alt: string }
@@ -17,18 +17,32 @@ export async function adminGallery(id: string, primary: string | null) {
 }
 
 // Only invoked after the publishable client verifies visibility through RLS.
-export async function publicGallery(id: string) {
-  if (!isDatabaseConfigured()) return [];
+export async function publicProductDetails(id: string) {
+  if (!isDatabaseConfigured()) return { images: [] };
   try {
-    const rows = await query<{ url: string; alt: string }>(
-      `select i.secure_url as url, i.alt_text as alt from origin_store.product_images i
-       join public.products p on p.id=i.product_id
-       where p.id=$1 and p.is_available and p.publication_status='published'
-       order by i.display_order`, [id]);
-    return rows.filter(i => isCloudinaryImage(i.url));
+    // Start from the product so editorial fields also work without gallery images.
+    const row = await queryOne<{
+      benefits: string[];
+      ingredients: string | null;
+      usage_instructions: string | null;
+      images: { url: string; alt: string }[];
+    }>(
+      `select p.benefits, p.ingredients, p.usage_instructions,
+         coalesce((select json_agg(json_build_object('url', i.secure_url, 'alt', i.alt_text)
+                                   order by i.display_order)
+                   from origin_store.product_images i where i.product_id=p.id), '[]') as images
+       from public.products p
+       where p.id=$1 and p.is_available and p.publication_status='published'`, [id]);
+    if (!row) return null;
+    return {
+      images: row.images.filter(i => isCloudinaryImage(i.url)),
+      benefits: row.benefits,
+      ingredients: row.ingredients,
+      usageInstructions: row.usage_instructions,
+    };
   } catch {
-    console.warn("[images] Gallery unavailable, using the primary image.");
-    return [];
+    console.warn("[products] Detail fields unavailable, using the catalogue summary.");
+    return { images: [] };
   }
 }
 

@@ -6,7 +6,7 @@ import {
   supabase,
 } from "../lib/supabase.js";
 import { toStorefrontProduct, type ProductDto } from "../lib/storefront.js";
-import { publicGallery } from "../lib/gallery.js";
+import { publicProductDetails } from "../lib/gallery.js";
 import {
   cacheGet,
   cacheSet,
@@ -106,8 +106,11 @@ productsRouter.get(
       throw AppError.notFound("Product not found.");
     }
 
-    const product = { ...toStorefrontProduct(data), images: await publicGallery(data.id) };
-    await cacheSet(cacheKey, product, PRODUCT_CACHE_TTL_SECONDS);
+    const details = await publicProductDetails(data.id);
+    if (!details) throw AppError.notFound("Product not found.");
+    const product = { ...toStorefrontProduct(data), ...details };
+    // Don't cache an incomplete response during a temporary database outage.
+    if ("benefits" in details) await cacheSet(cacheKey, product, PRODUCT_CACHE_TTL_SECONDS);
 
     res.setHeader("X-Cache", "MISS");
     res.status(200).json({ data: product });

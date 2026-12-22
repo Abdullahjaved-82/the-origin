@@ -66,15 +66,16 @@ function databaseFailure(operation: "reserve" | "persist" | "retire", error: unk
   return new AppError(503, "IMAGES_UNAVAILABLE", "Image storage is unavailable. Please retry.");
 }
 
-export async function uploadImage(file: Buffer, mime: string) {
+export async function uploadImage(file: Buffer, mime: string, website = false) {
+  const table = website ? "website_uploads" : "image_uploads";
   const auth = credentials();
   if (!auth) throw new AppError(503, "IMAGES_UNAVAILABLE", "Image uploads are not configured.");
   const bytes = await normalize(file, mime);
   const id = randomUUID();
-  const publicId = "the-origin/products/" + id;
+  const publicId = (website ? "the-origin/website/" : "the-origin/products/") + id;
   // Reserve before contacting Cloudinary so even a lost response is recoverable.
   try {
-    await query("insert into origin_store.image_uploads(id, cloud_name, public_id) values ($1,$2,$3)",
+    await query(`insert into origin_store.${table}(id, cloud_name, public_id) values ($1,$2,$3)`,
       [id, auth.cloud_name, publicId]);
   } catch (error) {
     throw databaseFailure("reserve", error);
@@ -96,7 +97,7 @@ export async function uploadImage(file: Buffer, mime: string) {
     }
     stage = "persist";
     const saved = await queryOne(
-      "update origin_store.image_uploads set secure_url=$2 where id=$1 and state='pending' returning id", [id, url]);
+      `update origin_store.${table} set secure_url=$2 where id=$1 and state='pending' returning id`, [id, url]);
     if (!saved) throw new Error();
     return { id, url };
   } catch (error) {
@@ -104,7 +105,7 @@ export async function uploadImage(file: Buffer, mime: string) {
     const failure = stage === "persist" ? databaseFailure("persist", error)
       : AppError.upstream("Image upload failed. Please retry.");
     // Leave time for a timed-out request to finish before attempting destruction.
-    await query("update origin_store.image_uploads set state='retired', cleanup_at=now()+interval '10 minutes' where id=$1 and state='pending'", [id])
+    await query(`update origin_store.${table} set state='retired', cleanup_at=now()+interval '10 minutes' where id=$1 and state='pending'`, [id])
       .catch(error => { databaseFailure("retire", error); });
     throw failure;
   }
@@ -112,25 +113,27 @@ export async function uploadImage(file: Buffer, mime: string) {
 
 // Claim due records atomically. A crashed worker leaves a retryable lease.
 // Only app-generated IDs in the configured cloud can ever be destroyed.
-export async function cleanImages() {
+export async function cleanImages(website = false) {
+  const table = website ? "website_uploads" : "image_uploads";
   const auth = credentials();
   if (!auth) return;
   const due = await query<{ id: string; public_id: string }>(
     `with due as (
-       select id from origin_store.image_uploads u
+       select id from origin_store.${table} u
        where cleanup_at <= now() and cloud_name=$1 and state <> 'attached'
        and not exists (select from origin_store.product_images i
                        where i.cloudinary_public_id=u.public_id or i.secure_url=u.secure_url)
        and not exists (select from public.products p where p.image_url=u.secure_url)
+       ${website ? "and not exists (select from origin_store.website_settings s where position(u.id::text in s.homepage::text)>0)" : ""}
        order by cleanup_at limit 10 for update skip locked
      )
-     update origin_store.image_uploads u set state='retired', cleanup_at=now()+interval '15 minutes'
+     update origin_store.${table} u set state='retired', cleanup_at=now()+interval '15 minutes'
      from due where u.id=due.id returning u.id, u.public_id`, [auth.cloud_name]);
   for (const asset of due) {
     try {
       const response = await cloudinary.uploader.destroy(asset.public_id, { ...auth, invalidate: true });
       if (!["ok", "not found"].includes(response.result)) throw new Error();
-      await queryOne("delete from origin_store.image_uploads where id=$1 and state='retired' returning id", [asset.id]);
+      await queryOne(`delete from origin_store.${table} where id=$1 and state='retired' returning id`, [asset.id]);
     } catch {
       console.warn("[images] Cloudinary cleanup will be retried.");
     }

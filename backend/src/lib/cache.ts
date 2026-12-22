@@ -19,7 +19,7 @@ const KEY_PREFIX = "the-origin";
 export const cacheKeys = {
   // Ignore old stock-derived limits while retaining the products:* invalidation pattern.
   productList: (): string => `${KEY_PREFIX}:products:v3:list`,
-  productBySlug: (slug: string): string => `${KEY_PREFIX}:products:v4:slug:${slug}`,
+  productBySlug: (slug: string): string => `${KEY_PREFIX}:products:v5:slug:${slug}`,
 } as const;
 
 let client: Redis | null = null;
@@ -88,10 +88,8 @@ export async function cacheGet<T>(key: string): Promise<T | null> {
   try {
     const value = await client.get<T>(key);
     return value ?? null;
-  } catch (error) {
-    console.error(
-      `[cache] get failed for "${key}": ${(error as Error).message}`
-    );
+  } catch {
+    console.error("[cache] get failed.");
     return null;
   }
 }
@@ -106,10 +104,8 @@ export async function cacheSet(
 
   try {
     await client.set(key, value, { ex: ttlSeconds });
-  } catch (error) {
-    console.error(
-      `[cache] set failed for "${key}": ${(error as Error).message}`
-    );
+  } catch {
+    console.error("[cache] set failed.");
   }
 }
 
@@ -122,8 +118,8 @@ export async function cacheInvalidate(keys: string[]): Promise<void> {
 
   try {
     await client.del(...keys);
-  } catch (error) {
-    console.error(`[cache] invalidate failed: ${(error as Error).message}`);
+  } catch {
+    console.error("[cache] invalidate failed.");
   }
 }
 

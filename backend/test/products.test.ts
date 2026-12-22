@@ -340,6 +340,54 @@ test("admin product API", async (t) => {
         body: JSON.stringify({ publicationStatus: "published" }),
       });
       assert.equal(published.status, 200);
+      await lifecycle.test("only detail exposes saved product information, including without a gallery", async (ctx) => {
+        // Exercise the real Upstash client and the admin scan/delete invalidation on loopback.
+        const entries = new Map<string, string>();
+        const redis = createServer(async (req, res) => {
+          let body = "";
+          for await (const chunk of req) body += chunk;
+          const commands = JSON.parse(body);
+          const reply = ([op, key, ...args]: string[]) => {
+            switch (op.toLowerCase()) {
+              case "get": return { result: entries.get(key) ?? null };
+              case "set": entries.set(key, args[0]); return { result: "OK" };
+              case "scan": return { result: ["0", [...entries.keys()].filter(k => k.startsWith(args[1].slice(0, -1)))] };
+              case "del": return { result: [key, ...args].filter(k => entries.delete(k)).length };
+              default: return { error: "Unexpected Redis command" };
+            }
+          };
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify(Array.isArray(commands[0]) ? commands.map(reply) : reply(commands)));
+        });
+        const { initCache, closeCache } = await import("../src/lib/cache.js");
+        env.UPSTASH_REDIS_REST_URL = await listen(redis);
+        env.UPSTASH_REDIS_REST_TOKEN = "local-test";
+        initCache();
+        ctx.after(async () => {
+          await closeCache();
+          redis.close();
+          delete env.UPSTASH_REDIS_REST_URL;
+          delete env.UPSTASH_REDIS_REST_TOKEN;
+        });
+        const summary = (await (await fetch(api + "/api/products")).json()).data[0];
+        const read = async (cache = "MISS") => {
+          const response = await fetch(api + "/api/products/" + slug);
+          assert.equal(response.headers.get("x-cache"), cache);
+          return (await response.json()).data;
+        };
+        const info = { benefits: ["One", "Two"], ingredients: "Water", usageInstructions: "Apply" };
+        for (const key of Object.keys(info)) assert.ok(!(key in summary));
+        assert.deepEqual(await read(), { ...summary, ...info, images: [] });
+        assert.deepEqual(await read("HIT"), { ...summary, ...info, images: [] });
+        const cleared = await call(`/api/admin/products/${product.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ benefits: [], ingredients: " ", usageInstructions: "" }),
+        });
+        assert.equal(cleared.status, 200);
+        assert.deepEqual(await read(), {
+          ...summary, images: [], benefits: [], ingredients: null, usageInstructions: null,
+        });
+      });
       assert.deepEqual(await validateCheckoutItems([pair, pair]), [{ slug, quantity: 4, unitPrice: 28 }]);
       await assert.rejects(validateCheckoutItems([pair, pair, pair]), {
         statusCode: 409, message: "Insufficient stock.",
