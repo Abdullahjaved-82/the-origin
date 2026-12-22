@@ -7,6 +7,7 @@ import { BagNotice } from "@/components/orders/BagNotice";
 import { useCart } from "@/context/CartContext";
 import { CheckoutError, checkoutRequest } from "@/lib/checkout";
 import { type Breakdown, type Receipt } from "@/lib/orders";
+import { beginCheckout, purchase } from "@/lib/analytics";
 
 const regions = [
   "Punjab",
@@ -153,7 +154,7 @@ function focusIssue(form: HTMLFormElement, errors: Record<string, string>) {
 }
 
 export function Checkout() {
-  const { items, cartDetails, isLoaded, clearCart } = useCart();
+  const { items, products, cartDetails, isLoaded, clearCart } = useCart();
   const bag = JSON.stringify(items);
   const [quote, setQuote] = useState<{ bag: string; data: Quote }>();
   const [error, setError] = useState("");
@@ -165,6 +166,10 @@ export function Checkout() {
   const [expanded, setExpanded] = useState(false);
   const [review, setReview] = useState<"required" | "accepted">();
   const active = quote?.bag === bag ? quote.data : undefined;
+
+  useEffect(() => {
+    if (active) beginCheckout(active, products);
+  }, [active, products]);
 
   useEffect(() => {
     if (!isLoaded || submitting.current) return;
@@ -182,7 +187,11 @@ export function Checkout() {
               { token: attempt.token },
               signal,
             );
-            if (!signal.aborted) confirmed(attempt, clearCart, recovered.reference);
+            if (!signal.aborted) {
+              await purchase(recovered, products, true);
+              if (signal.aborted) return;
+              confirmed(attempt, clearCart, recovered.reference);
+            }
             return;
           } catch (e) {
             if (!(e instanceof CheckoutError && e.code === "NOT_FOUND")) throw e;
@@ -204,7 +213,7 @@ export function Checkout() {
     }
     void load();
     return () => controller.abort();
-  }, [bag, clearCart, isLoaded, refresh]);
+  }, [bag, products, clearCart, isLoaded, refresh]);
 
   async function place(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -234,6 +243,7 @@ export function Checkout() {
         revision: active.revision,
       });
       if (!receipt.reference) throw new Error();
+      await purchase(receipt, products);
       confirmed({ ...attempt, bag }, clearCart, receipt.reference);
     } catch (e) {
       submitting.current = false;

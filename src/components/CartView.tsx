@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { cartEvent } from "@/lib/analytics";
 import { useCart } from "@/context/CartContext";
 import { EmptyBag, Thumbnail, Totals, rupees } from "./orders/OrderParts";
 import { BagNotice } from "./orders/BagNotice";
@@ -12,6 +13,9 @@ export function CartView() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [announcement, announce] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (isLoaded) cartEvent("view_cart", cartDetails);
+  }, [isLoaded, cartDetails]);
 
   if (!isLoaded)
     return (
@@ -33,7 +37,7 @@ export function CartView() {
   function remove(id?: string) {
     const change = () => {
       if (id) removeItem(id);
-      else clearCart();
+      else clearCart(cartDetails);
       announce(id ? "Item removed." : "Bag cleared.");
       requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
     };

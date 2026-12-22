@@ -8,6 +8,7 @@ import { home } from "@/data/hero";
 import type { CategorySlug } from "@/types";
 import { MarketingImage } from "./MarketingImage";
 import { WhatsAppChat } from "./WhatsAppChat";
+import { CookiePreferences } from "./CookiePreferences";
 
 async function Notice() {
   const {
@@ -74,19 +75,29 @@ export async function ProductChat({ product }: { product: ChatProduct }) {
   return <WhatsAppChat phone={content.contact.whatsapp} product={product} />;
 }
 
-async function Details({ chat }: { chat: boolean }) {
+export async function CheckoutPreferences() {
+  if (!process.env.NEXT_PUBLIC_GA_ID) return null;
+  const { policies } = await getWebsite();
+  return (
+    <div className="checkout-cookies">
+      <CookiePreferences privacyPublished={policies.some((p) => p.slug === "privacy")} inline />
+    </div>
+  );
+}
+
+async function Details({ chat, inlineConsent }: { chat: boolean; inlineConsent: boolean }) {
   const { content, policies } = await getWebsite();
   return (
     <>
-      <CategoryFooter content={content} policies={policies} />
+      <CategoryFooter content={content} policies={policies} inlineConsent={inlineConsent} />
       {chat && <WhatsAppChat phone={content.contact.whatsapp} />}
     </>
   );
 }
-export function Footer({ chat = true }: { chat?: boolean }) {
+export function Footer({ chat = true, inlineConsent = false }: { chat?: boolean; inlineConsent?: boolean }) {
   return (
     <Suspense fallback={null}>
-      <Details chat={chat} />
+      <Details chat={chat} inlineConsent={inlineConsent} />
     </Suspense>
   );
 }

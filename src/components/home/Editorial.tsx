@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CATEGORIES } from "@/data/categories";
 import { home } from "@/data/hero";
 import type { Product } from "@/types";
+import { ListEvents } from "../StoreAnalytics";
 
 export function CategoryShowcase({
   products,
@@ -85,7 +86,8 @@ export function DailyRitual({
       {steps.length === 0 ? (
         <p>{copy.intro}</p>
       ) : (
-        <ol>
+        <ol data-product-list="ritual">
+          <ListEvents list="ritual" products={steps.map(({ product }) => product)} />
           {steps.map(({ title, image, alt, fallback, copy, product }, i) => (
             <li key={i}>
               <Link

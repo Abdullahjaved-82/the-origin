@@ -2,6 +2,7 @@ import { defaultSections, type Website, type PolicyLink } from "@/lib/website";
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { BackToTop } from "./BackToTop";
+import { CookiePreferences } from "./CookiePreferences";
 import { CopyrightYear } from "./CopyrightYear";
 import { CATEGORIES } from "@/data/categories";
 import { formatContactPhone, normalizeContactPhone } from "@/lib/contactPhone";
@@ -33,9 +34,11 @@ function ContactIcon({ icon }: { icon: keyof typeof contactIcons }) {
 export function CategoryFooter({
   content = defaultSections(),
   policies = [],
+  inlineConsent = false,
 }: {
   content?: Website;
   policies?: PolicyLink[];
+  inlineConsent?: boolean;
 }) {
   const { contact, social, footer } = content;
   const name = contact.name.trim();
@@ -129,7 +132,7 @@ export function CategoryFooter({
                 </a>
               )}
               {whatsapp && (
-                <a href={"https://wa.me/" + whatsapp} rel="noopener noreferrer" target="_blank">
+                <a data-chat="footer" href={"https://wa.me/" + whatsapp} rel="noopener noreferrer" target="_blank">
                   <ContactIcon icon="whatsapp" />
                   <span>Chat on WhatsApp</span>
                 </a>
@@ -159,6 +162,9 @@ export function CategoryFooter({
           © <CopyrightYear /> {footer.copyright || contact.name || "The Origin"}
         </span>
         <span>Website developed by Cloudora Tech</span>
+        {process.env.NEXT_PUBLIC_GA_ID && (
+          <CookiePreferences privacyPublished={policies.some((p) => p.slug === "privacy")} inline={inlineConsent} />
+        )}
         <BackToTop />
       </div>
     </footer>

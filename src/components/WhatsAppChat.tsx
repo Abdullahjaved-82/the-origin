@@ -23,6 +23,7 @@ export function WhatsAppChat({
   return (
     <a
       className="whatsapp-chat"
+      data-chat="floating"
       href={`https://wa.me/${number}?text=${encodeURIComponent(message)}`}
       target="_blank"
       rel="noopener noreferrer"

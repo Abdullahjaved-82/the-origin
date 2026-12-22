@@ -90,6 +90,7 @@ export interface CartDetailItem {
 }
 
 export interface CartContextType {
+  products: Product[];
   items: CartItem[];
   cartDetails: CartDetailItem[];
   totalCount: number;
@@ -99,5 +100,5 @@ export interface CartContextType {
   addItem: (productId: string, quantity?: number) => boolean;
   updateQuantity: (productId: string, quantity: number) => void;
   removeItem: (productId: string) => void;
-  clearCart: () => void;
+  clearCart: (removed?: CartDetailItem[]) => void;
 }

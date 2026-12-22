@@ -9,6 +9,7 @@ import React, {
   useCallback,
 } from "react";
 import { Product, CartItem, CartDetailItem, CartContextType } from "@/types";
+import { cartChange, cartEvent } from "@/lib/analytics";
 
 const STORAGE_KEY = "the_origin_cart";
 const CART_UPDATE_EVENT = "the_origin_cart_update";
@@ -148,7 +149,9 @@ export function CartProvider({ children, products }: { children: React.ReactNode
 
       // A change in another tab must never be overwritten by a stale Buy Now click.
       if (getSnapshot() !== rawCartString) return false;
-      return writeStorage(currentItems);
+      const saved = writeStorage(currentItems);
+      if (saved) cartChange(product, quantity);
+      return saved;
     },
     [items, products, rawCartString]
   );
@@ -164,7 +167,8 @@ export function CartProvider({ children, products }: { children: React.ReactNode
         }
         return item;
       });
-      writeStorage(next);
+      const previous = items.find((item) => item.productId === productId);
+      if (writeStorage(next) && previous) cartChange(product, quantity - previous.quantity);
     },
     [items, products]
   );
@@ -173,14 +177,17 @@ export function CartProvider({ children, products }: { children: React.ReactNode
   const removeItem = useCallback(
     (productId: string) => {
       const next = items.filter((item) => item.productId !== productId);
-      writeStorage(next);
+      const removed = items.find((item) => item.productId === productId);
+      const product = products.find((p) => p.id === productId);
+      if (writeStorage(next) && removed && product) cartChange(product, -removed.quantity);
     },
-    [items]
+    [items, products]
   );
 
-  // Clear cart
-  const clearCart = useCallback(() => {
-    writeStorage([]);
+  // Keep this callback stable for checkout recovery. Only an explicit bag
+  // removal supplies lines, never the automatic clear after an order.
+  const clearCart = useCallback((removed?: CartDetailItem[]) => {
+    if (writeStorage([]) && removed?.length) cartEvent("remove_from_cart", removed);
   }, []);
 
   // Calculate trusted totals and item details strictly from verified catalogue
@@ -220,6 +227,7 @@ export function CartProvider({ children, products }: { children: React.ReactNode
   }, [items, products]);
 
   const value: CartContextType = {
+    products,
     items,
     cartDetails,
     totalCount,

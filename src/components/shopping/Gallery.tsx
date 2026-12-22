@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { viewProduct } from "@/lib/analytics";
 import type { Product } from "@/types";
 import { ProductImage } from "../ProductOffer";
 
 export function Gallery({ product }: { product: Product }) {
+  useEffect(() => { viewProduct(product); }, [product]);
   const images = product.images.length ? product.images : [product.image];
   const multiple = images.length > 1;
   const [index, setIndex] = useState(0);
@@ -77,7 +79,7 @@ export function Gallery({ product }: { product: Product }) {
     </>
   );
   return (
-    <section className="product-gallery" aria-label="Product photos" onKeyDown={keyboard}>
+    <section className="product-gallery" data-product-slug={product.slug} aria-label="Product photos" onKeyDown={keyboard}>
       <div className="gallery-stage" onTouchStart={begin} onTouchEnd={end}>
         <button
           type="button"

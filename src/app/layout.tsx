@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { StoreAnalytics } from "@/components/StoreAnalytics";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import { siteDescription, siteTitle, siteUrl } from "@/lib/seo";
 import "./globals.css";
@@ -39,6 +41,7 @@ export default function RootLayout({
   return (
     <html lang="en-PK" data-scroll-behavior="smooth" suppressHydrationWarning className={`${cormorant.variable} ${inter.variable}`}>
       <body className="antialiased bg-canvas text-brand-primary min-h-screen">
+        {process.env.NEXT_PUBLIC_GA_ID && <Suspense fallback={null}><StoreAnalytics /></Suspense>}
         {children}
       </body>
     </html>

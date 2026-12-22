@@ -1,5 +1,6 @@
 import type { Product } from "@/types";
 import { ProductCard } from "../ProductCard";
+import { ListEvents } from "../StoreAnalytics";
 import "./card.css";
 
 export function ProductGrid({ products, related = false }: { products: Product[]; related?: boolean }) {
@@ -12,7 +13,8 @@ export function ProductGrid({ products, related = false }: { products: Product[]
     "(max-width: 699px) 45vw, (max-width: 1099px) 29vw, (max-width: 1470px) 21vw, 316px",
   ];
   return (
-    <div className="shop-grid" data-columns={count}>
+    <div className="shop-grid" data-columns={count} data-product-list={related ? "related" : "catalogue"}>
+      <ListEvents list={related ? "related" : "catalogue"} products={products} />
       {products.map((product, index) => (
         <ProductCard
           key={product.id}

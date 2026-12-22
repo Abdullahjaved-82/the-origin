@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Product } from "@/types";
 import { ProductCard } from "./ProductCard";
 import { home } from "@/data/hero";
+import { ListEvents } from "./StoreAnalytics";
 
 export function FeaturedProducts({
   products,
@@ -28,7 +29,8 @@ export function FeaturedProducts({
           </form>
         </div>
       ) : products.length ? (
-        <div className="essential-pair">
+        <div className="essential-pair" data-product-list="featured">
+          <ListEvents list="featured" products={products} />
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
