@@ -1,0 +1,78 @@
+.whatsapp-chat {
+  position: fixed;
+  z-index: 34;
+  right: max(22px, calc(12px + env(safe-area-inset-right)));
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #087e49;
+  color: white;
+  box-shadow: 0 4px 14px #163b2c35, 0 1px 3px #163b2c26;
+}
+
+.whatsapp-chat:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #234d38;
+}
+
+.whatsapp-chat-tooltip {
+  position: absolute;
+  right: calc(100% + 10px);
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #27382d;
+  color: white;
+  font: 500 13px/1.4 var(--font-sans, sans-serif);
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.whatsapp-chat:focus-visible .whatsapp-chat-tooltip {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .whatsapp-chat:hover { background: #076b3f; }
+  .whatsapp-chat:hover .whatsapp-chat-tooltip { visibility: visible; opacity: 1; }
+}
+
+html[data-origin-splash="play"] .whatsapp-chat,
+body:has(.store-overlay, .search-panel, dialog[open]) .whatsapp-chat {
+  display: none;
+}
+
+/* Keep the footer action clear even at the bottom of the page. */
+body:has(.whatsapp-chat) .footer-end { padding-inline-end: 66px; }
+
+@media (max-width: 759px) {
+  .whatsapp-chat {
+    right: max(14px, calc(8px + env(safe-area-inset-right)));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    width: 48px;
+    height: 48px;
+  }
+  .whatsapp-chat svg { width: 25px; height: 25px; }
+  body:has(.mobile-purchase) .whatsapp-chat { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body:has(.mobile-purchase [role="alert"]) .whatsapp-chat { bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .whatsapp-chat {
+    animation: whatsapp-enter 320ms ease-out both;
+    transition: transform 180ms ease, background-color 180ms ease;
+  }
+  @media (hover: hover) {
+    .whatsapp-chat:hover { transform: translateY(-2px); }
+  }
+  @keyframes whatsapp-enter {
+    from { opacity: 0; translate: 0 6px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}

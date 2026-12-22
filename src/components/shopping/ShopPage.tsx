@@ -39,7 +39,7 @@ export function ShopPage({ children, detail = false }: { children: ReactNode; de
       <Storefront>
         <Header />
         <main className="shopping">{children}</main>
-        <CategoryFooter />
+        <CategoryFooter chat={!detail} />
       </Storefront>
     </Suspense>
   );

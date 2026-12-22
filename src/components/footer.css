@@ -26,10 +26,13 @@
   min-height: 34px;
 }
 .footer-main nav a { width: fit-content; }
-.footer-main :is(nav a, summary):hover, .footer-end button:hover {
+.footer-main :is(nav a, summary, .footer-contact a):hover,
+.footer-contact a:focus-visible, .footer-end button:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.footer-contact a { display: flex; align-items: center; gap: 9px; min-height: 28px; width: fit-content; }
+.footer-contact svg { flex: none; opacity: .78; }
 .footer-main summary { justify-content: space-between; gap: 10px; list-style: none; }
 .footer-main summary::-webkit-details-marker { display: none; }
 .footer-main summary::after { content: "+"; font-size: 19px; color: #e6d4ac; }

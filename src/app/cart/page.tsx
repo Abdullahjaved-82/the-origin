@@ -16,7 +16,7 @@ export default function CartPage() {
       <main className="order-page bag-page">
         <CartView />
       </main>
-      <CategoryFooter />
+      <CategoryFooter chat={false} />
     </Storefront>
   );
 }

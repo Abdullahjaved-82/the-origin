@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ProductDetail } from "@/components/ProductDetail";
 import { ShopPage } from "@/components/shopping/ShopPage";
+import { ProductChat } from "@/components/WebsiteChrome";
 import { getProductBySlug, getProducts } from "@/lib/products";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -24,7 +26,14 @@ async function Details({ params }: Props) {
   const related = catalogue
     .filter((item) => item.id !== product.id && item.category === product.category)
     .slice(0, 3);
-  return <ProductDetail key={product.id} product={product} relatedProducts={related} />;
+  return (
+    <>
+      <ProductDetail key={product.id} product={product} relatedProducts={related} />
+      <Suspense fallback={null}>
+        <ProductChat product={{ name: product.name, slug: product.slug }} />
+      </Suspense>
+    </>
+  );
 }
 
 export default function ProductPage({ params }: Props) {

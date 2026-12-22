@@ -7,6 +7,7 @@ import { CATEGORIES } from "@/data/categories";
 import { home } from "@/data/hero";
 import type { CategorySlug } from "@/types";
 import { MarketingImage } from "./MarketingImage";
+import { WhatsAppChat } from "./WhatsAppChat";
 
 async function Notice() {
   const {
@@ -66,14 +67,26 @@ export function Header({ bag }: { bag?: ReactNode }) {
     </>
   );
 }
-async function Details() {
-  const { content, policies } = await getWebsite();
-  return <CategoryFooter content={content} policies={policies} />;
+type ChatProduct = { name: string; slug: string };
+
+export async function ProductChat({ product }: { product: ChatProduct }) {
+  const { content } = await getWebsite();
+  return <WhatsAppChat phone={content.contact.whatsapp} product={product} />;
 }
-export function Footer() {
+
+async function Details({ chat }: { chat: boolean }) {
+  const { content, policies } = await getWebsite();
+  return (
+    <>
+      <CategoryFooter content={content} policies={policies} />
+      {chat && <WhatsAppChat phone={content.contact.whatsapp} />}
+    </>
+  );
+}
+export function Footer({ chat = true }: { chat?: boolean }) {
   return (
     <Suspense fallback={null}>
-      <Details />
+      <Details chat={chat} />
     </Suspense>
   );
 }

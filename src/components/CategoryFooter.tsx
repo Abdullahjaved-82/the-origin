@@ -4,6 +4,7 @@ import { Logo } from "./Logo";
 import { BackToTop } from "./BackToTop";
 import { CopyrightYear } from "./CopyrightYear";
 import { CATEGORIES } from "@/data/categories";
+import { formatContactPhone, normalizeContactPhone } from "@/lib/contactPhone";
 import "./footer.css";
 
 const icons = {
@@ -13,6 +14,22 @@ const icons = {
   tiktok: "M14 3h3q0 4 4 4v4q-2 0-4-2v7a6 6 0 1 1-7-6v4a2.4 2.4 0 1 0 3 2V3z",
   youtube: "M3 6Q12 4 21 6q2 6 0 12-9 2-18 0-2-6 0-12M10 9l5 3-5 3z",
 };
+
+const contactIcons = {
+  email: "M3 5h18v14H3zM3 6l9 7 9-7",
+  phone: "M8 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-4l-5-2-2 2a12 12 0 0 1-6-6l2-2-2-5Z",
+  whatsapp: "M3 21l1.3-4.6A9 9 0 1 1 8 20l-5 1ZM9 8l1.4 2-1 1c.8 1.5 2 2.7 3.6 3.5l1-1 2 1.3c.1 1-.7 1.7-1.8 1.6-3.4-.4-6.7-3.7-7.1-7.1C7 8.2 8 7.5 9 8Z",
+};
+
+function ContactIcon({ icon }: { icon: keyof typeof contactIcons }) {
+  return (
+    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d={contactIcons[icon]} />
+    </svg>
+  );
+}
+
 export function CategoryFooter({
   content = defaultSections(),
   policies = [],
@@ -21,6 +38,10 @@ export function CategoryFooter({
   policies?: PolicyLink[];
 }) {
   const { contact, social, footer } = content;
+  const name = contact.name.trim();
+  const distinctName = /^the\s+origin$/i.test(name) ? "" : name;
+  const phone = normalizeContactPhone(contact.phone);
+  const whatsapp = normalizeContactPhone(contact.whatsapp);
   return (
     <footer className="origin-footer">
       <div className="footer-main">
@@ -92,16 +113,25 @@ export function CategoryFooter({
         </nav>
         <div>
           <h2>Customer care</h2>
-          {Object.values(contact).some(Boolean) && (
-            <address className="grid gap-2 mb-4 not-italic wrap-anywhere whitespace-pre-line">
-              {contact.name && <strong>{contact.name}</strong>}
-              {contact.email && <a href={"mailto:" + contact.email}>{contact.email}</a>}
-              {contact.phone && (
-                <a href={"tel:" + contact.phone.replace(/[^+\d]/g, "")}>{contact.phone}</a>
+          {(distinctName || contact.email || phone || whatsapp || contact.address || contact.hours) && (
+            <address className="footer-contact grid gap-2 mb-4 not-italic wrap-anywhere whitespace-pre-line">
+              {distinctName && <strong>{distinctName}</strong>}
+              {contact.email && (
+                <a href={"mailto:" + contact.email}>
+                  <ContactIcon icon="email" />
+                  <span>{contact.email}</span>
+                </a>
               )}
-              {contact.whatsapp && (
-                <a href={"https://wa.me/" + contact.whatsapp} rel="noopener noreferrer" target="_blank">
-                  WhatsApp +{contact.whatsapp}
+              {phone && (
+                <a href={"tel:+" + phone}>
+                  <ContactIcon icon="phone" />
+                  <span>{formatContactPhone(phone, contact.phone)}</span>
+                </a>
+              )}
+              {whatsapp && (
+                <a href={"https://wa.me/" + whatsapp} rel="noopener noreferrer" target="_blank">
+                  <ContactIcon icon="whatsapp" />
+                  <span>Chat on WhatsApp</span>
                 </a>
               )}
               {contact.address && <span>{contact.address}</span>}
