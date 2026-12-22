@@ -52,6 +52,7 @@ next-env.d.ts
 /report-assets/
 /audit-screenshots/
 /redesign-preview/
+/backend/email-previews/
 
 # report-only generation and diagnostic scripts
 /scripts/lab_capture.py

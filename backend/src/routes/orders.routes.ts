@@ -6,6 +6,8 @@ import { hasPgCode, query, queryOne } from "../lib/db.js";
 import { adminActorId, assertDatabaseConfigured } from "../lib/productsAdmin.js";
 import { normalizeCheckoutItems, verifyCheckoutBag } from "../lib/storefront.js";
 import { AppError, asyncHandler } from "../middleware/error.js";
+import { env } from "../config/env.js";
+import { receiptEnvelope } from "../email/resend.js";
 
 const required = (max: number) =>
   z
@@ -189,8 +191,12 @@ checkoutRouter.post(
     const lines = normalizeCheckoutItems(items);
     await checkoutLimit("phone", customer.phone, 6);
     const placed = await queryOne<{ id: string }>(
-      "select origin_store.submit_checkout($1,$2,$3,$4,$5) as id",
-      [key, customer, JSON.stringify(lines), revision, digest(token)],
+      // The transaction-local setting is available only during the function
+      // call. A replay does not insert history or replace the first envelope.
+      `with context as materialized (select set_config('origin.receipt_envelope',$6,true))
+       select origin_store.submit_checkout($1,$2,$3,$4,$5) as id from context`,
+      [key, customer, JSON.stringify(lines), revision, digest(token),
+        receiptEnvelope(env.RESEND_API_KEY, customer.email, token)],
     );
     await invalidateProductCache();
     res.json({ data: await readOrder(placed!.id) });

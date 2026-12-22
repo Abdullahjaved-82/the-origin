@@ -3,6 +3,8 @@ import { env } from "./config/env.js";
 import { initCache, closeCache } from "./lib/cache.js";
 import { closeDatabase, isDatabaseConfigured } from "./lib/db.js";
 import { cleanImages } from "./lib/imageUploads.js";
+import { configuration } from "./email/resend.js";
+import { startMail } from "./email/worker.js";
 
 /**
  * Server bootstrap.
@@ -20,6 +22,8 @@ function start(): void {
   }
 
   const app = createApp();
+  const stopMail = isDatabaseConfigured() && env.NODE_ENV === "production"
+    ? startMail(configuration(env)) : undefined;
   const cleanup = setInterval(() => {
     if (isDatabaseConfigured()) {
       void cleanImages(true).catch(() => console.warn("[images] Website cleanup postponed."));
@@ -34,10 +38,11 @@ function start(): void {
 
   const shutdown = (signal: string): void => {
     clearInterval(cleanup);
+    const drained = stopMail?.();
     console.info(`[server] ${signal} received — shutting down.`);
 
     server.close(() => {
-      void Promise.all([closeCache(), closeDatabase()]).finally(() => process.exit(0));
+      void Promise.all([closeCache(), Promise.resolve(drained).then(closeDatabase)]).finally(() => process.exit(0));
     });
 
     // Force-exit if connections do not drain in time.
