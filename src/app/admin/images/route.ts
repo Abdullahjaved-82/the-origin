@@ -21,7 +21,8 @@ export async function POST(request: Request) {
   const type = request.headers.get("content-type") ?? "";
   if (!["image/jpeg", "image/png", "image/webp"].includes(type)) return fail(415, "Choose JPEG, PNG or WebP.");
   try {
-    const api = new URL("/api/admin/images", process.env.NEXT_PUBLIC_API_URL);
+    const website = new URL(request.url).searchParams.get("purpose") === "website";
+    const api = new URL(website ? "/api/admin/website/images" : "/api/admin/images", process.env.NEXT_PUBLIC_API_URL);
     if (api.protocol !== "https:" && !["127.0.0.1", "localhost"].includes(api.hostname)) throw new Error();
     const response = await fetch(api, {
       method: "POST", body: await request.arrayBuffer(), redirect: "error", cache: "no-store",

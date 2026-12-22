@@ -1,4 +1,5 @@
-import Image from "next/image";
+import { MarketingImage } from "./MarketingImage";
+import { getWebsite } from "@/lib/publicWebsite";
 import Link from "next/link";
 import type { Category } from "@/types";
 import { home } from "@/data/hero";
@@ -26,17 +27,21 @@ export function Breadcrumbs({ category, product = false }: { category: Category;
   );
 }
 
-export function CategoryHeader({ category, empty }: { category?: Category; empty: boolean }) {
-  if (empty && category)
+export async function CategoryHeader({ category, empty }: { category?: Category; empty: boolean }) {
+  if (empty && category) {
+    const {
+      content: { categories },
+    } = await getWebsite();
     return (
       <section className="coming-edit">
         <div className="coming-photo">
-          <Image
+          <MarketingImage
             fill
             sizes="(max-width: 699px) 90vw, (max-width: 1100px) 46vw, 500px"
             loading="eager"
-            src={home.categories[category.slug]}
-            alt=""
+            src={categories[category.slug]}
+            fallback={home.categories[category.slug]}
+            alt={categories[`${category.slug}Alt`]}
           />
         </div>
         <div>
@@ -50,6 +55,7 @@ export function CategoryHeader({ category, empty }: { category?: Category; empty
         </div>
       </section>
     );
+  }
   return (
     <header className="shop-heading">
       {category && <Breadcrumbs category={category} />}

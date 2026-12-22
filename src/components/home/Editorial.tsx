@@ -1,59 +1,102 @@
-import Image from "next/image";
+import { MarketingImage, ArtDirection } from "../MarketingImage";
+import type { Website } from "@/lib/website";
 import Link from "next/link";
 import { CATEGORIES } from "@/data/categories";
 import { home } from "@/data/hero";
 import type { Product } from "@/types";
 
-export function CategoryShowcase({ products }: { products: Product[] | null }) {
+export function CategoryShowcase({
+  products,
+  copy,
+}: {
+  products: Product[] | null;
+  copy: Website["categories"];
+}) {
+  if (!copy.enabled) return null;
   return (
     <section className="category-edit home-section">
       <div className="home-wrap">
-        <h2 className="home-title">Shop by Category</h2>
+        <h2 className="home-title">{copy.title}</h2>
+        {copy.description && <p className="text-center mb-6">{copy.description}</p>}
         <div className="category-tiles">
-          {CATEGORIES.map(({ slug, name }) => (
-            <Link href={"/" + slug} key={slug}>
-              <div className="tile-photo">
-                <Image alt="" fill src={home.categories[slug]} sizes="(max-width: 699px) 45vw, 23vw" />
-              </div>
-              <h3>
-                {name}
-                <span aria-hidden>↗</span>
-              </h3>
-              {products && !products.some((p) => p.category === slug) && (
-                <span className="coming">Coming soon</span>
-              )}
-            </Link>
-          ))}
+          {copy.order
+            .map((slug) => CATEGORIES.find((c) => c.slug === slug))
+            .map(
+              (category) =>
+                category && (
+                  <Link href={"/" + category.slug} key={category.slug}>
+                    <div className="tile-photo">
+                      <MarketingImage
+                        alt={copy[`${category.slug}Alt`]}
+                        fill
+                        src={copy[category.slug]}
+                        fallback={home.categories[category.slug]}
+                        sizes="(max-width: 699px) 45vw, 23vw"
+                      />
+                    </div>
+                    <h3>
+                      {category.name}
+                      <span aria-hidden>↗</span>
+                    </h3>
+                    {products && !products.some((p) => p.category === category.slug) && (
+                      <span className="coming">Coming soon</span>
+                    )}
+                  </Link>
+                ),
+            )}
         </div>
       </div>
     </section>
   );
 }
 
-type Step = (typeof home.ritual)[number] & { product: Product };
-export function DailyRitual({ steps }: { steps: Step[] }) {
+export function DailyRitual({
+  products,
+  copy,
+}: {
+  products: Product[] | null;
+  copy: Website["ritual"];
+}) {
+  if (!copy.enabled) return null;
+  const steps = (["one", "two"] as const).flatMap((prefix, index) => {
+    const product = products?.find((p) => p.id === copy[`${prefix}Product`]);
+    return product
+      ? [
+          {
+            product,
+            title: copy[`${prefix}Title`],
+            copy: copy[`${prefix}Copy`],
+            image: copy[`${prefix}Image`],
+            alt: copy[`${prefix}Alt`],
+            fallback:
+              product.slug === home.ritual[index].slug ? home.ritual[index].image : product.image.src,
+          },
+        ]
+      : [];
+  });
   return (
     <section id="ritual" className="home-wrap home-section ritual">
       <div>
-        <p className="folio">A moment for yourself</p>
+        <p className="folio">{copy.kicker}</p>
         <h2>
-          Your Daily <em>Ritual</em>
+          {copy.title} {copy.emphasis && <em>{copy.emphasis}</em>}
         </h2>
       </div>
       {steps.length === 0 ? (
-        <p>{home.ritualIntro}</p>
+        <p>{copy.intro}</p>
       ) : (
         <ol>
-          {steps.map(({ title, image, copy, product }, i) => (
-            <li key={product.id}>
+          {steps.map(({ title, image, alt, fallback, copy, product }, i) => (
+            <li key={i}>
               <Link
                 href={"/products/" + product.slug}
                 className="ritual-photo"
                 aria-label={"View " + product.name}
               >
-                <Image
+                <MarketingImage
                   src={image}
-                  alt=""
+                  fallback={fallback}
+                  alt={alt}
                   fill
                   sizes="(max-width: 699px) 30vw, (max-width: 940px) 23vw, 215px"
                 />
@@ -74,33 +117,51 @@ export function DailyRitual({ steps }: { steps: Step[] }) {
   );
 }
 
-export function BrandStory() {
+export function BrandStory({ content: { lifestyle, story } }: { content: Website }) {
   return (
     <>
-      <section className="lifestyle">
-        <Image
-          src={home.lifestyle}
-          fill
-          sizes="100vw"
-          alt="A woman applying skincare in the morning sun"
-        />
-        <div>
-          <h2>
-            Because You <em>Matter.</em>
-          </h2>
-          <p>{home.lifestyleCopy}</p>
-          <Link href="/products" className="ink-link">
-            Explore the collection <span aria-hidden>→</span>
-          </Link>
-        </div>
-      </section>
-      <section className="story home-wrap home-section" id="story">
-        <div>
-          <p className="folio">The Origin</p>
-          <h2>Our philosophy</h2>
-        </div>
-        <p>{home.story}</p>
-      </section>
+      {lifestyle.enabled && (
+        <section className="lifestyle">
+          <ArtDirection {...lifestyle} fallback={home.lifestyle} />
+          <div>
+            <h2>
+              {lifestyle.title} {lifestyle.emphasis && <em>{lifestyle.emphasis}</em>}
+            </h2>
+            <p>{lifestyle.description}</p>
+            {lifestyle.url && (
+              <Link href={lifestyle.url} className="ink-link">
+                {lifestyle.label} <span aria-hidden>→</span>
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
+      {story.enabled && (
+        <section className="story home-wrap home-section" id="story">
+          <div>
+            <p className="folio">{story.kicker}</p>
+            <h2>{story.title}</h2>
+            {story.image && (
+              <MarketingImage
+                src={story.image}
+                width={640}
+                height={800}
+                alt={story.alt}
+                className="mt-6"
+              />
+            )}
+            {story.url && (
+              <Link href={story.url} className="ink-link mt-6">
+                {story.label} →
+              </Link>
+            )}
+          </div>
+          <p className="whitespace-pre-line">
+            {story.paragraphs}
+            {story.philosophy && <em className="block mt-5">{story.philosophy}</em>}
+          </p>
+        </section>
+      )}
     </>
   );
 }

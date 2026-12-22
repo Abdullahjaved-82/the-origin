@@ -1,6 +1,5 @@
 import { Storefront } from "@/components/Storefront";
-import { Header } from "@/components/Header";
-import { CategoryFooter } from "@/components/CategoryFooter";
+import { Header, Footer as CategoryFooter } from "@/components/WebsiteChrome";
 import { CartView } from "@/components/CartView";
 import "@/components/orders/orders.css";
 import "./bag.css";

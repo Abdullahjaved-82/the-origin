@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import { Storefront } from "@/components/Storefront";
 import Link from "next/link";
-import { Header } from "@/components/Header";
-import { CategoryFooter } from "@/components/CategoryFooter";
+import { Header, Footer as CategoryFooter } from "@/components/WebsiteChrome";
 
 export default function NotFound() {
   return (

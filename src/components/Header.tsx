@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { MarketingImage } from "./MarketingImage";
 import { usePathname, useRouter } from "next/navigation";
 import { CATEGORIES } from "@/data/categories";
 import { home } from "@/data/hero";
@@ -61,7 +61,13 @@ export function LiveBag() {
 
 type Panel = "collections" | "search" | "drawer" | null;
 
-export function Header({ bag = <LiveBag /> }: { bag?: ReactNode }) {
+export function Header({
+  bag = <LiveBag />,
+  photos,
+}: {
+  bag?: ReactNode;
+  photos?: Record<string, ReactNode>;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [panel, setPanel] = useState<Panel>(null);
@@ -165,14 +171,13 @@ export function Header({ bag = <LiveBag /> }: { bag?: ReactNode }) {
   );
   const categories = CATEGORIES.map(({ slug, name }) => (
     <Link href={"/" + slug} key={slug} aria-current={current("/" + slug)}>
-      <Image src={home.categories[slug]} width={56} height={70} alt="" />
+      {photos?.[slug] ?? <MarketingImage src={home.categories[slug]} width={56} height={70} alt="" />}
       <span>{name}</span>
     </Link>
   ));
 
   return (
     <>
-      <div className="store-notice">{home.announcement}</div>
       <header
         className="store-header"
         ref={header}

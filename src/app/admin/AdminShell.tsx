@@ -7,7 +7,7 @@ import { RenewSession } from "./RenewSession";
 import { readAdmin } from "./session";
 
 /** Shared admin navigation. `current` marks the active item for assistive tech. */
-type Section = "dashboard" | "products" | "inventory" | "orders" | "delivery";
+type Section = "dashboard" | "products" | "inventory" | "orders" | "delivery" | "website";
 
 export function AdminSidebar({ current }: { current: Section }) {
   const items = [
@@ -31,6 +31,8 @@ export function AdminSidebar({ current }: { current: Section }) {
     },
     { key: "orders", href: "/admin/orders", label: "Orders",
       icon: <path d="M3 1h11v15H3zM5 5h7M5 8h7M5 11h4" /> },
+    { key:"website",href:"/admin/settings/website",label:"Website settings",
+      icon:<path d="M1 2h15v13H1zM1 6h15M6 6v9"/> },
     { key: "delivery", href: "/admin/settings/delivery", label: "Delivery",
       icon: <path d="M1 3h9v9H1zM10 6h3l3 4v2h-6M6 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0M15 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0" /> },
   ];

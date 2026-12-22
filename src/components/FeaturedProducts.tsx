@@ -3,12 +3,18 @@ import type { Product } from "@/types";
 import { ProductCard } from "./ProductCard";
 import { home } from "@/data/hero";
 
-export function FeaturedProducts({ products }: { products?: Product[] | null }) {
+export function FeaturedProducts({
+  products,
+  copy = home.featured,
+}: {
+  products?: Product[] | null;
+  copy?: typeof home.featured;
+}) {
   return (
     <section id="collection" className="home-wrap home-section" aria-labelledby="essentials-heading">
       <div className="home-title">
-        <h2 id="essentials-heading">{home.featured.title}</h2>
-        <p>{home.featured.description}</p>
+        <h2 id="essentials-heading">{copy.title}</h2>
+        <p>{copy.description}</p>
       </div>
       {products === undefined ? (
         <div role="status" className="essential-pair loading-pair">

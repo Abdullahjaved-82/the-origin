@@ -1,0 +1,227 @@
+.cms {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  align-items: start;
+  gap: 2rem;
+  margin-top: 2rem;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.cms nav {
+  display: grid;
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+.cms button {
+  cursor: pointer;
+  min-height: 42px;
+  padding: 0.65rem 0.85rem;
+  font-weight: 500;
+}
+.cms button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.cms button:focus-visible,
+.cms :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 3px;
+}
+.cms nav button {
+  text-align: left;
+}
+.cms nav button[aria-current],
+.cms .cms-actions button[type="submit"] {
+  background: var(--brand-primary);
+  color: var(--canvas);
+}
+.cms nav button:not([aria-current]):hover,
+.cms-upload button:hover,
+.cms-order button:hover {
+  background: #e5e9df;
+}
+.cms nav button:nth-child(8),
+.cms nav button:nth-child(11) {
+  border-top: 1px solid var(--border);
+  margin-top: 0.5rem;
+}
+.cms form {
+  background: #fffefa;
+  border: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+.cms form header,
+.cms fieldset,
+.cms-proof {
+  padding: clamp(18px, 3vw, 36px);
+}
+.cms form header {
+  border-bottom: 1px solid var(--border-subtle);
+}
+.cms h2,
+.cms h3 {
+  font: 500 2rem/1.1 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.cms header p,
+.cms small {
+  display: block;
+  color: var(--text-secondary);
+  margin-top: 0.55rem;
+  line-height: 1.55;
+}
+.cms fieldset {
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+.cms label,
+.cms-field > span {
+  display: block;
+  font-weight: 500;
+}
+.cms :is(input:not([type="checkbox"], [type="file"]), textarea, select) {
+  display: block;
+  background: white;
+  border: 1px solid #bac1b4;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.45rem;
+  padding: 0.72rem 0.8rem;
+  font-weight: 400;
+  border-radius: 2px;
+}
+.cms .cms-toggle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+}
+.cms-toggle input {
+  accent-color: var(--brand-primary);
+  width: 20px;
+  height: 20px;
+}
+.cms [role="alert"] {
+  color: #973721;
+}
+.cms [aria-invalid="true"] {
+  border-color: #973721;
+}
+.cms-upload {
+  margin-top: 0.65rem;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  border: 1px dashed #939e8c;
+  padding: 1rem;
+  flex-wrap: wrap;
+}
+.cms-upload img {
+  width: min(210px, 100%);
+  max-height: 200px;
+  object-fit: contain;
+  background: var(--canvas);
+}
+.cms-upload button,
+.cms-actions button[type="button"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cms-order li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.35rem 0;
+}
+.cms-order li span {
+  flex: 1;
+}
+.cms-order button {
+  padding: 0.35rem 0.6rem;
+}
+.cms-proof {
+  padding-top: 0;
+}
+.cms-proof > small {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin: 0 0 0.7rem;
+}
+.cms-preview {
+  padding: 1.5rem;
+  background: var(--canvas);
+  white-space: pre-wrap;
+  line-height: 1.7;
+  max-height: 28rem;
+  overflow: auto;
+}
+.cms-preview p {
+  margin: 0.7rem 0;
+}
+.cms-proof .store-notice {
+  background: #45533b;
+  color: var(--canvas);
+  text-align: center;
+  padding: 9px 12px;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.cms-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  position: relative;
+  background: #fffefa;
+  border-top: 1px solid var(--border);
+  padding: 0.85rem 1.25rem;
+}
+.cms form:has(.cms-actions button[type="submit"]:enabled) .cms-actions {
+  position: sticky;
+  bottom: 0;
+}
+.cms-field :is(input, textarea, select) {
+  scroll-margin-block: 8rem;
+}
+.cms-actions p {
+  margin-right: auto;
+  flex: 1;
+  min-width: 120px;
+  font-size: 0.8rem;
+}
+.cms .cms-picker {
+  display: none;
+}
+@media (max-width: 1150px) {
+  .cms {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.2rem;
+  }
+  .cms nav {
+    display: none;
+  }
+  .cms .cms-picker {
+    display: block;
+  }
+}
+@media (max-width: 650px) {
+  .cms-actions {
+    padding: 0.7rem 1rem;
+  }
+  .cms-actions p {
+    flex-basis: 100%;
+  }
+  .cms :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .cms-order button {
+    padding: 0.35rem;
+  }
+}

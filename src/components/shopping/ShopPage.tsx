@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { Storefront } from "../Storefront";
-import { Bag, Header } from "../Header";
-import { CategoryFooter } from "../CategoryFooter";
+import { Bag, Header as Placeholder } from "../Header";
+import { Header, Footer as CategoryFooter } from "../WebsiteChrome";
 import { CategoryHeader } from "../CategoryHeader";
 import { ProductListing } from "../ProductListing";
 import { getProducts } from "@/lib/products";
@@ -11,7 +11,7 @@ import "./shop.css";
 function ShopSkeleton({ detail }: { detail: boolean }) {
   return (
     <>
-      <Header bag={<Bag />} />
+      <Placeholder bag={<Bag />} />
       <main className="shopping" role="status">
         <span className="sr-only">Loading essentials…</span>
         {detail ? (

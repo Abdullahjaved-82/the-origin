@@ -1,35 +1,35 @@
-import { getImageProps } from "next/image";
 import { home } from "@/data/hero";
+import type { Website } from "@/lib/website";
+import { ArtDirection } from "./MarketingImage";
 
-export function Hero() {
-  const hero = home.hero;
-  const shared = {
-    sizes: "100vw",
-    alt: "The Origin skincare essentials in warm morning light",
-    loading: "eager" as const,
-    fetchPriority: "high" as const,
-  };
-  const { props } = getImageProps({ ...shared, src: hero.desktop, width: 2560, height: 1097 });
-  const mobile = getImageProps({ ...shared, src: hero.mobile, width: 1280, height: 1602 });
+export function Hero({ content }: { content: Website }) {
+  const hero = content.hero;
+  function destination(url: string) {
+    if (url === "#collection" && !content.featured.enabled) return "/products";
+    if ((url === "#ritual" && !content.ritual.enabled) || (url === "#story" && !content.story.enabled))
+      return "";
+    return url;
+  }
   return (
     <section className="origin-hero">
-      <picture>
-        <source media="(max-width: 699px)" srcSet={mobile.props.srcSet} sizes="100vw" />
-        <img {...props} alt={shared.alt} />
-      </picture>
+      <ArtDirection hero {...hero} fallback={home.hero.desktop} small={home.hero.mobile} />
       <div className="hero-copy">
-        <p className="folio">{hero.kicker}</p>
+        {hero.kicker && <p className="folio">{hero.kicker}</p>}
         <h1>
-          {hero.title[0]} <em>{hero.title[1]}</em>
+          {hero.title} {hero.emphasis && <em>{hero.emphasis}</em>}
         </h1>
-        <p>{hero.description}</p>
+        {hero.description && <p>{hero.description}</p>}
         <div className="hero-actions">
-          <a href="#collection" className="shop-action">
-            {hero.primary}
-          </a>
-          <a href="#ritual" className="ink-link">
-            {hero.secondary} <span aria-hidden>↓</span>
-          </a>
+          {destination(hero.primaryUrl) && (
+            <a href={destination(hero.primaryUrl)} className="shop-action">
+              {hero.primary}
+            </a>
+          )}
+          {destination(hero.secondaryUrl) && (
+            <a href={destination(hero.secondaryUrl)} className="ink-link">
+              {hero.secondary} <span aria-hidden>↓</span>
+            </a>
+          )}
         </div>
       </div>
     </section>
