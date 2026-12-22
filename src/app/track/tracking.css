@@ -1,0 +1,81 @@
+.tracking-page { --measure: 1080px; }
+.receipt-heading, .track-failure { text-align: center; padding: clamp(32px,3.4vw,52px) 0 24px; }
+.receipt-heading p, .private-link p, .track-failure p { margin: 13px auto 0; color: var(--text-secondary); text-wrap: balance; }
+.receipt-check { margin: 0 auto 18px; color: var(--brand-accent); }
+.receipt-check path { stroke-dasharray: 1; animation: order-check .65s ease-out; }
+@keyframes order-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.order-reference { margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.order-reference strong { letter-spacing: .035em; font-variant-numeric: tabular-nums; }
+.copy-control { position: relative; }
+.copy-number { display: grid; place-items: center; width: 44px; height: 44px; color: var(--brand-accent); }
+.copy-feedback, .copy-help { font-size: 13px; color: var(--brand-accent); }
+.copy-feedback { position: absolute; inset: 100% auto auto 50%; transform: translateX(-50%); }
+.order-reference .copy-help { position: absolute; top: 100%; right: 0; width: 240px; background: var(--canvas); }
+.progress-section { padding: 22px 0 34px; border-block: 1px solid var(--border); }
+.progress-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.progress-top h2 { font-size: 31px; }
+.progress-top button { flex: none; text-decoration: none; color: var(--brand-accent); }
+.progress-section [role=alert] { color: #873829; margin-block: 12px; }
+.order-timeline { margin: 30px auto 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); max-width: 100%; width: fit-content; min-width: min(100%,590px); }
+.order-timeline li { position: relative; text-align: center; width: 100%; padding-inline: 6px; }
+.order-timeline li::before { content:""; position: absolute; left: 50%; width: 100%; top: 24px; height: 1px; background: #bec1b3; transition: background .3s; }
+.order-timeline li:last-child::before { display: none; }
+.milestone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  border: 1px solid #b6bbac;
+  color: var(--text-muted);
+  background: var(--canvas);
+  transition: color .3s, background .3s, box-shadow .3s;
+}
+.order-timeline [data-phase=done]::before { background: var(--brand-accent); }
+.order-timeline [data-phase=done] .milestone { background: var(--brand-primary); color: var(--canvas); border-color: var(--brand-primary); }
+.order-timeline [aria-current] .milestone { box-shadow: 0 0 0 6px #e5ebde; background: #eef1e9; color: var(--brand-primary); border-color: var(--brand-accent); }
+.order-timeline [data-phase=future] strong { color: var(--text-muted); font-weight: 400; }
+.order-timeline time { display: block; margin: 5px auto 0; color: var(--text-secondary); font-size: 13px; white-space: pre-line; min-width: 140px; max-width: 185px; }
+.receipt-layout { display: grid; grid-template-columns: minmax(0,1.23fr) minmax(0,1fr); gap: clamp(40px,6vw,88px); margin-top: 38px; }
+.receipt-actions { padding: 12px 0 0; }
+.receipt-actions dl { margin-top: 18px; }
+.private-link { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 24px; }
+.private-link p { margin: 10px 0 20px; text-wrap: pretty; }
+.private-link .shop-action { width: 100%; }
+.private-link a { display: flex; margin-top: 8px; }
+.track-failure { display: grid; justify-items: center; padding-top: 12vh; }
+.track-failure p { margin-bottom: 24px; }
+.track-failure a { margin-top: 12px; }
+.track-loading { padding: 68px 0; text-align: center; }
+.track-loading div { height: 156px; background: var(--canvas-subtle); margin-top: 32px; }
+@media (max-width: 1023px) {
+  .order-timeline { width: 100%; }
+  .order-timeline time { min-width: 0; }
+}
+@media (max-width: 899px) {
+  .receipt-layout { grid-template-columns: minmax(0,1fr); gap: 22px; max-width: 620px; margin-inline: auto; }
+}
+@media (min-width: 720px) and (max-width: 879px) {
+  .order-timeline li { padding-inline: 2px; font-size: 14px; }
+}
+@media (max-width: 719px) {
+  .receipt-heading { padding: 26px 0 20px; }
+  .receipt-heading h1 { text-wrap: balance; }
+  .receipt-heading p { max-width: 325px; }
+  .receipt-check { width: 54px; height: 54px; margin-bottom: 14px; }
+  .progress-section { padding: 18px 0 26px; }
+  .progress-top { flex-wrap: wrap; }
+  .progress-top h2 { font-size: clamp(24px,6.65vw,29px); }
+  .progress-top button { font-size: 13px; gap: 6px; }
+  .order-timeline { grid-auto-flow: row; margin: 20px 0 0; }
+  .order-timeline li { display: flex; align-items: center; gap: 18px; text-align: left; padding: 0 6px; }
+  .order-timeline li + li { margin-top: 22px; }
+  .order-timeline li::before { width: 1px; height: calc(100% + 22px); top: 50%; left: 26px; }
+  .milestone { width: 40px; height: 40px; margin: 0; flex: none; }
+  .milestone svg { width: 21px; }
+  .order-timeline time { max-width: none; margin-top: 1px; font-size: 13px; white-space: normal; }
+  .receipt-layout { margin-top: 26px; }
+  .order-reference .copy-help { top: 90%; }
+}

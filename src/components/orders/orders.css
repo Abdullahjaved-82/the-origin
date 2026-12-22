@@ -1,0 +1,87 @@
+@import "../shopping/card.css";
+
+.order-page, .order-mast {
+  --gutter: clamp(20px, 5vw, 80px);
+  --measure: 1160px;
+  color: var(--brand-primary);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.order-page, .order-mast > div {
+  width: min(calc(100% - 2 * var(--gutter)), var(--measure));
+  margin-inline: auto;
+}
+.order-page { flex: 1; min-width: 0; padding-bottom: clamp(48px, 6vw, 90px); }
+.order-page :is(h1,h2,h3), .grand-total dt {
+  font: 500 34px/1.08 var(--font-serif);
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.order-page h1 { font-size: clamp(48px, 4.7vw, 70px); line-height: 1.04; }
+.order-page h3 { font-size: 24px; }
+.order-page :is(button:not(:disabled),summary,select) { cursor: pointer; }
+.order-page :focus-visible, .order-mast a:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 3px; }
+.order-page :is(button,a) { touch-action: manipulation; }
+.order-page strong { font-weight: 500; }
+.order-page del { color: var(--text-muted); font-size: .93em; white-space: nowrap; }
+.order-page .text-action, .back-bag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 9px;
+  font-size: 14px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  text-decoration-color: #929785;
+  transition: color .2s, text-decoration-color .2s;
+}
+.order-page .text-action:hover, .back-bag:hover { color: var(--brand-accent); text-decoration-color: currentColor; }
+.order-mast { border-bottom: 1px solid var(--border-subtle); }
+.order-mast > div { position: relative; display: grid; justify-items: center; align-items: center; height: 88px; }
+.order-mast a { display: inline-flex; }
+.back-bag { position: absolute; left: 0; text-decoration: none; }
+.order-paper { min-width: 0; padding: clamp(22px,2.4vw,36px); background: var(--canvas-subtle); }
+.order-lines { border-bottom: 1px solid var(--border); margin-bottom: 21px; padding-block: 9px; }
+.order-lines li { display: flex; gap: 16px; align-items: center; padding-block: 13px; }
+.order-lines li > div { flex: 1; min-width: 0; }
+.order-lines li > strong { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.order-lines p { color: var(--text-secondary); font-size: 14px; margin-top: 6px; }
+.order-lines del { margin-left: 4px; }
+.order-photo { display: block; position: relative; width: 76px; aspect-ratio: 1 / 1.1; flex: none; background: #e8e1d4; overflow: hidden; }
+.order-totals { display: grid; gap: 12px; font-variant-numeric: tabular-nums; }
+.order-totals > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.order-totals dd { margin-left: auto; }
+.order-totals .savings { color: #48603e; font-size: 14px; }
+.grand-total { margin-top: 9px; padding-top: 17px; border-top: 1px solid var(--border); }
+.grand-total dt { font-size: 30px; }
+.grand-total dd { font-size: 20px; font-weight: 500; }
+.empty-bag { text-align: center; display: grid; justify-items: center; padding-top: clamp(55px,7vw,110px); }
+.empty-bag svg { color: var(--brand-accent); margin-bottom: 22px; }
+.empty-bag p { margin: 13px 0 29px; font-size: 16px; color: var(--text-secondary); }
+.bag-notice { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 10px 18px; margin-top: 18px; background: #e8ecdf; }
+.order-loading > div { min-height: 235px; background: var(--canvas-subtle); }
+.order-page summary { list-style: none; }
+.order-page summary::-webkit-details-marker { display: none; }
+@media (max-width: 640px) {
+  .order-page, .order-mast { --gutter: 18px; font-size: 14px; }
+  .order-mast > div { height: 72px; }
+  .back-bag { width: 44px; margin-left: -10px; }
+  .back-bag span { display: none; }
+  .order-page h1 { font-size: clamp(42px,11.6vw,52px); }
+  .order-page h2 { font-size: 30px; }
+  .order-paper { padding: 21px 18px; }
+  .order-lines li { gap: 11px; }
+  .order-lines .order-photo { width: 58px; }
+  .order-lines h3 { font-size: 21px; }
+  .order-lines p, .order-lines li > strong { font-size: 13px; }
+  .grand-total dt { font-size: 26px; }
+  .grand-total dd { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-page *, .order-page *::after, .order-page *::before, .order-page details::details-content, .order-mast * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

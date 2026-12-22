@@ -86,9 +86,17 @@ for (const width of [1440, 390]) {
     await text(/Added to your shopping bag/i);
     await driver.get(base + "/cart");
     await click("main a[href='/checkout']");
+    if (width === 390) {
+      const toggle = await element("button[aria-controls='quote-details']");
+      assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+      assert.match(await toggle.getText(), /Rs\. 1,302\.50/);
+      await toggle.click();
+      await driver.wait(async () => (await toggle.getAttribute("aria-expanded")) === "true", 5000);
+    }
     await text(/Grand total/);
     await capture("checkout-" + width);
-    assert.match(await body(), /PKR 1,302.50/);
+    assert.match(await (await element(".grand-total dd")).getText(), /^Rs\. 1,302\.50$/);
+    assert.equal(await (await element("button[type=submit]")).getText(), "Place Order — Rs. 1,302.50");
     assert.equal(
       await driver.executeScript("return document.querySelector('main').scrollWidth<=innerWidth"),
       true,
@@ -137,12 +145,15 @@ for (const width of [1440, 390]) {
     const receipt = await body();
     reference = receipt.match(/OR-[A-F0-9]{12}/)![0];
     assert.match(receipt, /Daily Hydration Moisturizer/);
-    assert.match(receipt, /PKR 1,302.50/);
+    assert.match(receipt, /Rs\. 1,302\.50/);
+    assert.match(receipt, /Pending confirmation/);
+    assert.match(receipt, /Unpaid/);
     assert.doesNotMatch(receipt, /Test Guest|Test Lane|03001234567/);
     assert.equal(await driver.executeScript("return localStorage.the_origin_cart"), "[]");
     await capture("receipt-" + width);
     await driver.navigate().refresh();
     await text(new RegExp(reference));
+    assert.equal((await driver.findElements(By.css(".receipt-check"))).length, 0);
   });
 }
 

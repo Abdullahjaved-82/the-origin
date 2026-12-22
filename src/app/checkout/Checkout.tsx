@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { OrderSummary } from "@/components/OrderSummary";
-import { ProductImage } from "@/components/ProductOffer";
+import { EmptyBag, OrderSummary, rupees } from "@/components/orders/OrderParts";
+import { BagNotice } from "@/components/orders/BagNotice";
 import { useCart } from "@/context/CartContext";
 import { CheckoutError, checkoutRequest } from "@/lib/checkout";
-import { buttonClass, eyebrow, fieldClass, type Breakdown, type Receipt } from "@/lib/orders";
+import { type Breakdown, type Receipt } from "@/lib/orders";
 
 const regions = [
   "Punjab",
@@ -17,20 +17,32 @@ const regions = [
   "Gilgit-Baltistan",
   "Azad Jammu and Kashmir",
 ];
-const fields = [
+type Field = {
+  name: string;
+  label: string;
+  auto?: string;
+  max?: number;
+  wide?: boolean;
+  optional?: boolean;
+  type?: "tel" | "email";
+  placeholder?: string;
+};
+const contactFields: Field[] = [
   { name: "name", label: "Full name", auto: "name", max: 160, wide: true },
   {
     name: "phone",
-    label: "Mobile number",
+    label: "Pakistani mobile number",
     auto: "tel",
     type: "tel",
     placeholder: "0300 1234567",
     max: 32,
   },
   { name: "email", label: "Email", type: "email", auto: "email", max: 254, optional: true },
+];
+const addressFields: Field[] = [
   {
     name: "address_line1",
-    label: "Delivery address",
+    label: "Street address",
     auto: "address-line1",
     placeholder: "House, street, area or neighbourhood",
     max: 300,
@@ -47,8 +59,9 @@ const fields = [
   { name: "city", label: "City", auto: "address-level2", max: 100 },
   { name: "province_or_territory", label: "Province or territory", auto: "address-level1" },
   { name: "postal_code", label: "Postal code", auto: "postal-code", max: 5, optional: true },
-  { name: "notes", label: "Order notes", wide: true, optional: true, max: 1000 },
 ];
+const notesField: Field = { name: "notes", label: "Order notes", wide: true, optional: true, max: 1000 };
+const fields = [...contactFields, ...addressFields, notesField];
 
 type Quote = Breakdown & { revision: string };
 type Attempt = { key: string; token: string; bag: string };
@@ -88,7 +101,13 @@ function claim(bag: string) {
   return attempt;
 }
 
-function confirmed(attempt: Attempt, clearCart: () => void) {
+function confirmed(attempt: Attempt, clearCart: () => void, reference: string) {
+  // Carry only the public reference across the redirect. Tracking consumes this once.
+  try {
+    sessionStorage.setItem("origin.justPlaced", reference);
+  } catch {
+    // Optional presentation state must never block a successful checkout.
+  }
   try {
     if (localStorage.getItem("the_origin_cart") === attempt.bag) clearCart();
     if (previous()?.key === attempt.key) localStorage.removeItem(storage);
@@ -96,6 +115,41 @@ function confirmed(attempt: Attempt, clearCart: () => void) {
     // Full navigation also discards all pre-purchase Next Router cache entries.
     location.replace("/track#" + attempt.token);
   }
+}
+
+function validate(customer: Record<string, FormDataEntryValue>) {
+  const errors: Record<string, string> = {};
+  for (const field of fields) {
+    const value = String(customer[field.name] ?? "").trim();
+    if (!value && !field.optional)
+      errors[field.name] =
+        field.name === "province_or_territory"
+          ? "Choose a province or territory."
+          : "Enter your " + field.label.toLowerCase() + ".";
+    else if (
+      field.name === "phone" &&
+      !/^\+923\d{9}$/.test(value.replace(/[ ()-]/g, "").replace(/^(?:0092|0|92)/, "+92"))
+    )
+      errors.phone = "Use a Pakistani mobile number such as 0300 1234567.";
+    else if (field.name === "postal_code" && value && !/^\d{5}$/.test(value))
+      errors.postal_code = "Enter a five-digit postal code.";
+    else if (field.name === "email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+      errors.email = "Enter a valid email address.";
+  }
+  return errors;
+}
+
+function focusIssue(form: HTMLFormElement, errors: Record<string, string>) {
+  const field = fields.find((f) => errors[f.name]);
+  if (!field) return;
+  const input = form.elements.namedItem(field.name);
+  if (!(input instanceof HTMLElement)) return;
+  const details = input.closest("details");
+  if (details) details.open = true;
+  requestAnimationFrame(() => {
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "center", behavior: "instant" });
+  });
 }
 
 export function Checkout() {
@@ -108,6 +162,8 @@ export function Checkout() {
   const [loading, setLoading] = useState(true);
   const [placing, setPlacing] = useState(false);
   const submitting = useRef(false);
+  const [expanded, setExpanded] = useState(false);
+  const [review, setReview] = useState<"required" | "accepted">();
   const active = quote?.bag === bag ? quote.data : undefined;
 
   useEffect(() => {
@@ -121,8 +177,12 @@ export function Checkout() {
         const attempt = previous();
         if (attempt) {
           try {
-            await checkoutRequest<Receipt>("/track", { token: attempt.token }, signal);
-            if (!signal.aborted) confirmed(attempt, clearCart);
+            const recovered = await checkoutRequest<Receipt>(
+              "/track",
+              { token: attempt.token },
+              signal,
+            );
+            if (!signal.aborted) confirmed(attempt, clearCart, recovered.reference);
             return;
           } catch (e) {
             if (!(e instanceof CheckoutError && e.code === "NOT_FOUND")) throw e;
@@ -148,9 +208,16 @@ export function Checkout() {
 
   async function place(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!active || submitting.current || loading) return;
+    if (!active || submitting.current || loading || review === "required") return;
     const form = event.currentTarget;
     const customer = Object.fromEntries(new FormData(form));
+    const problems = validate(customer);
+    if (Object.keys(problems).length) {
+      setIssues(problems);
+      setError("");
+      focusIssue(form, problems);
+      return;
+    }
     submitting.current = true;
     setPlacing(true);
     setError("");
@@ -167,7 +234,7 @@ export function Checkout() {
         revision: active.revision,
       });
       if (!receipt.reference) throw new Error();
-      confirmed({ ...attempt, bag }, clearCart);
+      confirmed({ ...attempt, bag }, clearCart, receipt.reference);
     } catch (e) {
       submitting.current = false;
       setPlacing(false);
@@ -175,12 +242,14 @@ export function Checkout() {
         setIssues(e.fields);
         setError(e.message);
         if (["PRICE_CHANGED", "CONFLICT", "COD_DISABLED", "ATTEMPT_CONFLICT"].includes(e.code)) {
+          if (e.code === "PRICE_CHANGED") {
+            setReview("required");
+            setExpanded(true);
+          }
           setQuote(undefined);
           setRefresh((n) => n + 1);
         }
-        const first = form.elements.namedItem(Object.keys(e.fields)[0]);
-        // Let React re-enable the fieldset before focusing the invalid field.
-        if (first instanceof HTMLElement) requestAnimationFrame(() => first.focus());
+        focusIssue(form, e.fields);
       } else {
         setError(
           "We couldn’t confirm the order. Check your connection and retry here. Your order won’t be placed twice.",
@@ -189,135 +258,229 @@ export function Checkout() {
     }
   }
 
+  function input(field: Field) {
+    const problem = issues[field.name];
+    const props = {
+      id: field.name,
+      name: field.name,
+      required: !field.optional,
+      autoComplete: field.auto ?? "off",
+      "aria-invalid": Boolean(problem),
+      "aria-describedby": problem ? field.name + "-error" : undefined,
+      onChange: () => {
+        if (problem) setIssues((current) => ({ ...current, [field.name]: "" }));
+      },
+    };
+    return (
+      <div key={field.name} className={"order-field" + (field.wide ? " field-wide" : "")}>
+        <label htmlFor={field.name}>
+          {field.label}
+          {field.optional && <span> (optional)</span>}
+        </label>
+        {field.name === "province_or_territory" ? (
+          <select {...props} defaultValue="">
+            <option value="" disabled>
+              Select region
+            </option>
+            {regions.map((region) => (
+              <option key={region}>{region}</option>
+            ))}
+          </select>
+        ) : field.name === "notes" ? (
+          <textarea {...props} rows={3} maxLength={field.max} />
+        ) : (
+          <input
+            {...props}
+            type={field.type ?? "text"}
+            maxLength={field.max}
+            placeholder={field.placeholder}
+            inputMode={
+              field.name === "postal_code" ? "numeric" : field.name === "phone" ? "tel" : undefined
+            }
+          />
+        )}
+        {problem && <p id={field.name + "-error"}>{problem}</p>}
+      </div>
+    );
+  }
+
   const empty = isLoaded && !loading && !items.length;
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 text-brand-primary sm:px-9 sm:py-14">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
-        <div>
-          <p className={eyebrow}>Guest checkout · Pakistan</p>
-          <h1 className="mt-2 font-serif text-5xl sm:text-6xl">Checkout</h1>
-        </div>
-        <Link className="py-2 text-sm underline underline-offset-4" href="/cart">
-          Review shopping bag
-        </Link>
-      </div>
+    <main className="order-page checkout-page">
+      <BagNotice />
       {empty && !error ? (
-        <p>
-          Your bag is empty.{" "}
-          <Link className="underline" href="/products">
-            Explore the collection
-          </Link>
-        </p>
+        <EmptyBag />
       ) : (
-        <form
-          method="post"
-          onSubmit={place}
-          className="grid items-start gap-9 lg:grid-cols-[1.2fr_1fr] lg:gap-14"
-        >
-          <fieldset disabled={placing} className="grid min-w-0 gap-5 sm:grid-cols-2">
-            <legend className="mb-5 font-serif text-3xl">Delivery details</legend>
-            {fields.map((field) => {
-              const problem = issues[field.name];
-              const props = {
-                id: field.name,
-                name: field.name,
-                className: fieldClass,
-                required: !field.optional,
-                autoComplete: field.auto,
-                "aria-invalid": Boolean(problem),
-                "aria-describedby": problem ? field.name + "-error" : undefined,
-              };
-              return (
-                <div key={field.name} className={field.wide ? "sm:col-span-2" : ""}>
-                  <label htmlFor={field.name} className="text-sm font-medium">
-                    {field.label}
-                    {field.optional && (
-                      <span className="font-normal text-text-secondary"> (optional)</span>
-                    )}
-                  </label>
-                  {field.name === "province_or_territory" ? (
-                    <select {...props} defaultValue="">
-                      <option value="" disabled>
-                        Select region
-                      </option>
-                      {regions.map((region) => (
-                        <option key={region}>{region}</option>
-                      ))}
-                    </select>
-                  ) : field.name === "notes" ? (
-                    <textarea {...props} rows={3} maxLength={field.max} />
-                  ) : (
-                    <input
-                      {...props}
-                      maxLength={field.max}
-                      type={field.type ?? "text"}
-                      placeholder={field.placeholder}
-                      inputMode={field.name === "postal_code" ? "numeric" : undefined}
-                    />
-                  )}
-                  {problem && (
-                    <p className="mt-1 text-sm text-red-800" id={field.name + "-error"}>
-                      {problem}
-                    </p>
-                  )}
+        <>
+          <div className="checkout-title">
+            <h1>Checkout</h1>
+            <ol aria-label="Checkout progress">
+              <li>{placing ? "Bag" : <Link href="/cart">Bag</Link>}</li>
+              <li aria-current="step">Checkout</li>
+              <li>Confirmation</li>
+            </ol>
+          </div>
+          <form className="checkout-layout" method="post" noValidate onSubmit={place}>
+            <aside
+              id="order-review"
+              className="order-paper checkout-summary"
+              aria-label="Order summary"
+            >
+              <h2>Order summary</h2>
+              {loading ? (
+                <div role="status" className="price-loading">
+                  Checking prices and delivery…
                 </div>
-              );
-            })}
-          </fieldset>
-          <aside className="min-w-0 space-y-6 border border-border bg-canvas-subtle p-5 sm:p-8 lg:sticky lg:top-24">
-            {loading && <p role="status">Checking prices, stock and delivery…</p>}
-            {active && (
-              <OrderSummary
-                order={active}
-                images={
-                  new Map(
-                    cartDetails.map(({ product }) => [
-                      product.slug,
-                      <div
-                        key={product.id}
-                        className="relative size-16 border border-border-subtle bg-canvas sm:size-20"
-                      >
-                        <ProductImage product={product} fill sizes="80px" className="object-contain" />
-                      </div>,
-                    ]),
-                  )
-                }
-              />
-            )}
-            <div className="border-y border-border py-5">
-              <p className={eyebrow}>Payment method</p>
-              <h2 className="mt-2 font-serif text-2xl">Cash on Delivery</h2>
-              <p className="mt-1 text-sm text-text-secondary">
-                Pay the full amount in cash when your order arrives.
-              </p>
-            </div>
-            {error && (
-              <p role="alert" className="text-sm leading-6 text-red-800">
-                {error}
-              </p>
-            )}
-            {!loading && !active ? (
+              ) : active ? (
+                <>
+                  <button
+                    className="summary-toggle"
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls="quote-details"
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    Order summary{" "}
+                    <svg
+                      aria-hidden
+                      width="17"
+                      height="17"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    >
+                      <path d="m4 7 6 6 6-6" />
+                    </svg>
+                    <strong>{rupees(active.total)}</strong>
+                  </button>
+                  <div id="quote-details" data-open={expanded}>
+                    <div>
+                      <OrderSummary order={active} products={cartDetails.map((line) => line.product)} />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <p className="quote-unavailable">Your total is unavailable.</p>
+              )}
+              {!active && !loading && (
+                <>
+                  <p role="alert" className="checkout-error">
+                    {error}
+                  </p>
+                  <div className="quote-retry">
+                    <button
+                      type="button"
+                      className="shop-action"
+                      onClick={() => {
+                        setError("");
+                        setLoading(true);
+                        setRefresh((n) => n + 1);
+                      }}
+                    >
+                      Check again
+                    </button>
+                    <Link className="text-action" href="/cart">
+                      Review bag
+                    </Link>
+                  </div>
+                </>
+              )}
+            </aside>
+            <fieldset disabled={placing} className="checkout-fields">
+              <span className="sr-only" role="status">
+                {Object.values(issues).some(Boolean) && "Please check the highlighted fields."}
+              </span>
+              <section aria-labelledby="contact-title">
+                <h2 id="contact-title">
+                  <span>01</span> Contact information
+                </h2>
+                <div className="field-grid">{contactFields.map(input)}</div>
+              </section>
+              <section aria-labelledby="address-title">
+                <h2 id="address-title">
+                  <span>02</span> Delivery address
+                </h2>
+                <div className="field-grid">{addressFields.map(input)}</div>
+              </section>
+              <details className="order-notes">
+                <summary>
+                  <h2>
+                    <span>03</span> Additional information
+                  </h2>
+                </summary>
+                {input(notesField)}
+              </details>
+              <section aria-labelledby="payment-title">
+                <h2 id="payment-title">
+                  <span>04</span> Payment method
+                </h2>
+                {active && !loading ? (
+                  <div className="cod-method">
+                    <svg
+                      width="32"
+                      height="32"
+                      viewBox="0 0 32 32"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      fill="none"
+                      aria-hidden
+                    >
+                      <rect x="2" y="7" width="26" height="16" rx="1" />
+                      <circle cx="15" cy="15" r="4" />
+                      <path d="M2 12a5 5 0 0 0 5-5m16 16a5 5 0 0 1 5-5M6 26h25V11" />
+                    </svg>
+                    <div>
+                      <strong>Cash on Delivery</strong>
+                      <p>Pay in cash when your order arrives.</p>
+                    </div>
+                  </div>
+                ) : (
+                  <p>
+                    {loading ? "Checking payment availability…" : "Payment is currently unavailable."}
+                  </p>
+                )}
+              </section>
+              {error && active && (
+                <p role="alert" className="checkout-error">
+                  {error}
+                </p>
+              )}
+              {review && active && (
+                <label className="review-quote">
+                  <input
+                    type="checkbox"
+                    checked={review === "accepted"}
+                    onChange={(event) => {
+                      setReview(event.target.checked ? "accepted" : "required");
+                      setError("");
+                    }}
+                  />
+                  I’ve reviewed the updated total of {rupees(active.total)}.
+                </label>
+              )}
               <button
-                type="button"
-                className={buttonClass + " w-full"}
-                onClick={() => {
-                  setError("");
-                  setRefresh((n) => n + 1);
-                }}
-              >
-                Check again
-              </button>
-            ) : (
-              <button
+                className="shop-action place-order"
                 type="submit"
-                className={buttonClass + " w-full"}
-                disabled={!active || placing || loading}
+                disabled={!active || placing || loading || review === "required"}
               >
-                {placing ? "Placing your order…" : "Place Order"}
+                {placing
+                  ? "Placing your order…"
+                  : active && !loading
+                    ? "Place Order — " + rupees(active.total)
+                    : "Place Order"}
               </button>
-            )}
-          </aside>
-        </form>
+              <span role="status" className="sr-only">
+                {placing ? "Placing your order…" : active ? "Order total " + rupees(active.total) : ""}
+              </span>
+              {!active && !loading && (
+                <a className="text-action" href="#order-review">
+                  Review order summary
+                </a>
+              )}
+            </fieldset>
+          </form>
+        </>
       )}
     </main>
   );

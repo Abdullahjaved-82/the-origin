@@ -271,7 +271,7 @@ test("6. Cart empty state and unavailable-product purchase guard work properly",
   await waitPageReady();
 
   const emptyHeading = await waitVisible(By.css("main h1"));
-  await driver.wait(until.elementTextContains(emptyHeading, "Your Bag is Empty"), WAIT_MS);
+  await driver.wait(until.elementTextIs(emptyHeading, "Your bag is empty"), WAIT_MS);
 
   const exploreBtn = await waitVisible(By.css('main a[href="/products"]'));
   await exploreBtn.click();

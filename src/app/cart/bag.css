@@ -1,0 +1,75 @@
+.bag-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 18px; margin: clamp(36px,4.3vw,64px) 0 28px; }
+.bag-heading span { color: var(--text-secondary); }
+.bag-layout { display: grid; grid-template-columns: minmax(0,1.85fr) minmax(330px,1fr); gap: clamp(32px,4vw,64px); align-items: start; }
+.bag-layout.order-loading { padding-top: 150px; }
+.bag-layout ul { border-top: 1px solid var(--border); }
+.bag-row {
+  display: grid;
+  grid-template-columns: clamp(112px,10.3vw,146px) minmax(0,1fr) auto auto;
+  grid-template-rows: 1fr auto 1fr;
+  grid-template-areas: "image desc . ." "image desc step total" "image desc remove .";
+  align-items: center;
+  column-gap: clamp(14px,1.7vw,26px);
+  padding-block: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.bag-image { grid-area: image; }
+.bag-image .order-photo { width: 100%; aspect-ratio: 1 / 1.16; }
+.bag-image img { transition: transform .5s; }
+.bag-image:hover img { transform: scale(1.035); }
+.bag-description { grid-area: desc; }
+.bag-description h2 { font-size: clamp(25px,2.12vw,32px); text-wrap: balance; }
+.bag-description h2 a:hover { text-decoration: underline 1px; text-underline-offset: 5px; }
+.bag-description p { color: var(--text-secondary); font-size: 14px; margin-top: 7px; }
+.bag-description .unit-price { margin-top: 12px; color: var(--brand-primary); }
+.bag-stepper { grid-area: step; display: flex; align-items: center; border: 1px solid #919684; justify-self: start; }
+.bag-stepper button { width: 44px; height: 44px; font-size: 19px; transition: background .2s; }
+.bag-stepper button:enabled:hover { background: #ecebdf; }
+.bag-stepper :disabled { color: #898c80; }
+.bag-stepper output { width: 28px; text-align: center; animation: count-in .2s ease-out; }
+@keyframes count-in { from { opacity: .5; transform: translateY(3px); } }
+.bag-total { grid-area: total; min-width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+.bag-remove { grid-area: remove; align-self: start; justify-self: center; color: var(--text-secondary); }
+.bag-limit { grid-column: 2 / -1; justify-self: end; color: var(--text-secondary); font-size: 13px; margin-top: 8px; }
+.bag-links, .bag-dialog form { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 15px; }
+.bag-links button { color: var(--text-secondary); }
+.bag-summary { position: sticky; top: 110px; }
+.bag-summary .order-totals { border-top: 1px solid var(--border); margin: 21px 0 26px; padding-top: 20px; }
+.bag-summary .order-totals div:first-child dd { font-size: 18px; font-weight: 500; }
+.bag-summary .shop-action { width: 100%; padding-inline: 8px; }
+.bag-dialog { margin: auto; padding: clamp(22px,4vw,36px); background: var(--canvas); color: inherit; width: min(420px,90vw); }
+.bag-dialog p { margin: 15px 0 26px; }
+.bag-dialog::backdrop { background: #21281b66; }
+body:has(.bag-dialog[open]) { overflow: hidden; }
+@media (max-width: 1099px) {
+  .bag-row { grid-template-columns: 114px 1fr auto; grid-template-rows: auto auto; grid-template-areas: "image desc total" "image step remove"; row-gap: 12px; }
+  .bag-total { align-self: start; padding-top: 4px; }
+  .bag-remove { justify-self: end; }
+}
+@media (max-width: 929px) {
+  .bag-page { max-width: 700px; }
+  .bag-layout { grid-template-columns: 1fr; gap: 24px; }
+  .bag-summary { position: static; }
+}
+@media (max-width: 600px) {
+  .bag-heading { margin: 30px 0 20px; gap: 12px; }
+  .bag-row {
+    grid-template-columns: minmax(86px,27%) 1fr auto;
+    grid-template-areas: "image desc desc" "image step remove" "image total total";
+    grid-template-rows: auto auto auto;
+    gap: 10px 14px;
+    padding-block: 20px;
+  }
+  .bag-image { align-self: start; }
+  .bag-image .order-photo { aspect-ratio: 1 / 1.36; }
+  .bag-description h2 { font-size: 24px; }
+  .bag-description p, .bag-description .unit-price { margin-top: 4px; font-size: 13px; }
+  .bag-stepper output { width: 22px; }
+  .bag-total { text-align: left; padding: 0; font-size: 15px; }
+  .bag-limit { justify-self: start; margin-top: 0; }
+  .bag-links { margin-top: 6px; }
+}
+@media (max-width: 360px) {
+  .bag-row { grid-template-areas: "image desc desc" "step step remove" "total total total"; }
+  .bag-limit { grid-column: 1/-1; }
+}

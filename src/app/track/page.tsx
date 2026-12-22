@@ -1,5 +1,7 @@
-import { Logo } from "@/components/Logo";
+import { OrderHeader } from "@/components/orders/OrderParts";
 import { Tracking } from "./Tracking";
+import "@/components/orders/orders.css";
+import "./tracking.css";
 
 export const metadata = {
   title: "Your order | The Origin",
@@ -9,9 +11,11 @@ export const metadata = {
 
 export default function TrackPage() {
   return (
-    <main className="mx-auto max-w-5xl px-5 py-10 text-brand-primary sm:px-10">
-      <Logo orientation="horizontal" size="lg" />
-      <Tracking />
-    </main>
+    <>
+      <OrderHeader />
+      <main className="order-page tracking-page">
+        <Tracking />
+      </main>
+    </>
   );
 }

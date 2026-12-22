@@ -12,9 +12,27 @@ import { Product, CartItem, CartDetailItem, CartContextType } from "@/types";
 
 const STORAGE_KEY = "the_origin_cart";
 const CART_UPDATE_EVENT = "the_origin_cart_update";
+const UNAVAILABLE_KEY = "origin.bag.removed";
+
+function removedFromBag() {
+  try {
+    return sessionStorage.getItem(UNAVAILABLE_KEY) === "yes";
+  } catch {
+    return false;
+  }
+}
+
+export function useRemovedNotice() {
+  const visible = useSyncExternalStore(subscribe, removedFromBag, () => false);
+  function dismiss() {
+    sessionStorage.removeItem(UNAVAILABLE_KEY);
+    window.dispatchEvent(new Event(CART_UPDATE_EVENT));
+  }
+  return { visible, dismiss };
+}
 
 function subscribe(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") return () => { };
   window.addEventListener("storage", callback);
   window.addEventListener(CART_UPDATE_EVENT, callback);
   return () => {
@@ -24,7 +42,7 @@ function subscribe(callback: () => void) {
 }
 
 function emptySubscribe() {
-  return () => {};
+  return () => { };
 }
 
 function getSnapshot(): string {
@@ -56,7 +74,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children, products }: { children: React.ReactNode; products: Product[] }) {
   // Sync with browser storage without cascading render side-effects
   const rawCartString = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  
+
   // Hydration indicator using idiomatic useSyncExternalStore pattern (no setState in effect)
   const isLoaded = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
@@ -85,9 +103,21 @@ export function CartProvider({ children, products }: { children: React.ReactNode
   // or let a removed quantity reappear after restocking. Skip stale tab snapshots.
   useEffect(() => {
     if (isLoaded && rawCartString !== JSON.stringify(items) && rawCartString === getSnapshot()) {
+      // A catalogue page can normalize the bag before the customer opens it.
+      // Carry only a notice to the bag, never the unavailable product or its price.
+      try {
+        const stored = JSON.parse(rawCartString);
+        if (Array.isArray(stored) && stored.some(item =>
+          typeof item?.productId === "string" && !products.some(product =>
+            (product.id === item.productId || product.slug === item.productId) && product.status === "available"
+          )
+        )) sessionStorage.setItem(UNAVAILABLE_KEY, "yes");
+      } catch {
+        // Corrupt or inaccessible browser storage must not prevent normalization.
+      }
       writeStorage(items);
     }
-  }, [isLoaded, rawCartString, items]);
+  }, [isLoaded, rawCartString, items, products]);
 
   const addItem = useCallback(
     (productId: string, quantity: number = 1): boolean => {
